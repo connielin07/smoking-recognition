@@ -2,9 +2,12 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 
 import 'models.dart';
 import 'services.dart';
+import 'watch_motion.dart';
+import 'watch_screens.dart';
 
 const _orange = Color(0xfffe7b45),
     _ink = Color(0xff272331),
@@ -18,7 +21,10 @@ class SmokingRecognitionApp extends StatefulWidget {
 
 class _SmokingRecognitionAppState extends State<SmokingRecognitionApp> {
   final repository = LocalSessionRepository();
-  final gateway = SimulatedSensorGateway();
+  final SensorGateway gateway =
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
+      ? WatchSensorGateway()
+      : SimulatedSensorGateway();
   String? guestName;
   List<SmokingSession> sessions = [];
   bool loading = true;
@@ -171,6 +177,16 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   Future<void> _start() async {
+    if (widget.gateway is WatchSensorGateway) {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) =>
+              WatchLiveScreen(gateway: widget.gateway as WatchSensorGateway),
+        ),
+      );
+      return;
+    }
     if (!widget.gateway.isConnected) {
       await Navigator.push(
         context,
@@ -229,7 +245,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
           Text(
             widget.gateway.isConnected
                 ? '腕部感測器已連線，可以開始辨識。'
-                : '請先連接 SmokeSense 腕部感測器。',
+                : widget.gateway is WatchSensorGateway
+                ? 'Apple Watch 感測資料收集 · 請先開啟手錶 App'
+                : '示範模式 · 使用模擬感測資料',
             style: const TextStyle(color: Colors.black54),
           ),
           const SizedBox(height: 20),
@@ -367,7 +385,7 @@ class _DeviceScreenState extends State<DeviceScreen> {
   @override
   void initState() {
     super.initState();
-    _scan();
+    if (widget.gateway is! WatchSensorGateway) _scan();
   }
 
   Future<void> _scan() async {
@@ -382,86 +400,91 @@ class _DeviceScreenState extends State<DeviceScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('感測器管理')),
-    body: ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(22),
-          ),
-          child: const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => widget.gateway is WatchSensorGateway
+      ? WatchDeviceScreen(gateway: widget.gateway as WatchSensorGateway)
+      : Scaffold(
+          appBar: AppBar(title: const Text('感測器管理')),
+          body: ListView(
+            padding: const EdgeInsets.all(20),
             children: [
-              Icon(Icons.watch_outlined, color: _orange, size: 40),
-              SizedBox(height: 12),
-              Text(
-                '配戴位置：慣用手手腕',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(22),
+                ),
+                child: const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.watch_outlined, color: _orange, size: 40),
+                    SizedBox(height: 12),
+                    Text(
+                      '配戴位置：慣用手手腕',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 18,
+                      ),
+                    ),
+                    SizedBox(height: 6),
+                    Text(
+                      '將感測器固定於手腕外側，開始前保持靜止 3 秒。',
+                      style: TextStyle(color: Colors.black54),
+                    ),
+                  ],
+                ),
               ),
-              SizedBox(height: 6),
-              Text(
-                '將感測器固定於手腕外側，開始前保持靜止 3 秒。',
-                style: TextStyle(color: Colors.black54),
+              const SizedBox(height: 24),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    '附近裝置',
+                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
+                  ),
+                  IconButton(
+                    onPressed: scanning ? null : _scan,
+                    icon: const Icon(Icons.refresh),
+                  ),
+                ],
               ),
+              if (scanning)
+                const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: CircularProgressIndicator(),
+                  ),
+                )
+              else
+                ...devices.map(
+                  (d) => Card(
+                    child: ListTile(
+                      leading: const CircleAvatar(
+                        backgroundColor: Color(0xffffede6),
+                        child: Icon(Icons.bluetooth, color: _orange),
+                      ),
+                      title: Text(d.name),
+                      subtitle: Text(
+                        widget.gateway.isConnected
+                            ? '已連線 · 電量 86%'
+                            : 'SmokeSense · 可連線',
+                      ),
+                      trailing: FilledButton(
+                        onPressed: () async {
+                          if (widget.gateway.isConnected) {
+                            await widget.gateway.disconnect();
+                          } else {
+                            await widget.gateway.connect(d.id);
+                          }
+                          if (mounted) setState(() {});
+                        },
+                        child: Text(widget.gateway.isConnected ? '中斷連線' : '連線'),
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
-        ),
-        const SizedBox(height: 24),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text(
-              '附近裝置',
-              style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
-            ),
-            IconButton(
-              onPressed: scanning ? null : _scan,
-              icon: const Icon(Icons.refresh),
-            ),
-          ],
-        ),
-        if (scanning)
-          const Center(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: CircularProgressIndicator(),
-            ),
-          )
-        else
-          ...devices.map(
-            (d) => Card(
-              child: ListTile(
-                leading: const CircleAvatar(
-                  backgroundColor: Color(0xffffede6),
-                  child: Icon(Icons.bluetooth, color: _orange),
-                ),
-                title: Text(d.name),
-                subtitle: Text(
-                  widget.gateway.isConnected
-                      ? '已連線 · 電量 86%'
-                      : 'SmokeSense · 可連線',
-                ),
-                trailing: FilledButton(
-                  onPressed: () async {
-                    if (widget.gateway.isConnected) {
-                      await widget.gateway.disconnect();
-                    } else {
-                      await widget.gateway.connect(d.id);
-                    }
-                    if (mounted) setState(() {});
-                  },
-                  child: Text(widget.gateway.isConnected ? '中斷連線' : '連線'),
-                ),
-              ),
-            ),
-          ),
-      ],
-    ),
-  );
+        );
 }
 
 class LiveScreen extends StatefulWidget {

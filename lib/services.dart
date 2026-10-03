@@ -136,7 +136,7 @@ class LocalSessionRepository implements SessionRepository {
   @override
   Future<List<SmokingSession>> loadSessions() async {
     final raw = (await _prefs).getString(_sessionsKey);
-    if (raw == null) return seedSessions();
+    if (raw == null) return [];
     return (jsonDecode(raw) as List<dynamic>)
         .map((item) => SmokingSession.fromJson(item as Map<String, dynamic>))
         .toList();
