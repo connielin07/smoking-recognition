@@ -10,8 +10,8 @@ CocoaPods 1.17.0 is installed in the user Ruby gem directory. macOS's bundled
 Ruby 2.6 required compatible dependency versions: ffi 1.17.4 built from source,
 zeitwerk 2.6.18, i18n 1.14.8, and activesupport 6.1.7.10. `pod --version` passes.
 Flutter's iOS artifacts are cached. Xcode 27.0 is installed, with iOS 27 and
-watchOS 27 SDKs and simulator runtimes. Analysis and all nine Flutter tests
-passed during motion-capture development. iPhone and Watch simulator builds
+watchOS 27 SDKs and simulator runtimes. Analysis and all 31 Flutter tests
+passed during account and motion-capture development. iPhone and Watch simulator builds
 also passed; physical sensor capture and CSV delivery still need validation.
 
 ## Xcode installation reference

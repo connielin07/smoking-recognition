@@ -11,6 +11,9 @@ struct SmokingWatchApp: App {
                 VStack(spacing: 8) {
                     Image(systemName: "waveform.path").font(.title3).foregroundStyle(.orange)
                     Text("腕部動作記錄").font(.headline)
+                    #if RESEARCH_DIAGNOSTICS
+                    Text("研究驗證版 · 前景採樣診斷").font(.caption2)
+                    #endif
                     Text("ACC + GYRO · 20 Hz").font(.caption)
                     Text(recorder.recording ? "記錄中 · \(recorder.count) 筆" : "準備開始").font(.caption)
                     Button(recorder.recording ? "停止並傳送" : "開始記錄") {
@@ -21,12 +24,13 @@ struct SmokingWatchApp: App {
                     if !recorder.recording {
                         Button("重試傳送") { recorder.transferPending() }.font(.caption)
                     }
-                    Text("請保持此畫面開啟；離開畫面會停止並儲存。").font(.caption2)
+                    Text("放下手腕不會主動結束；離開 App 會中斷並儲存。").font(.caption2)
                 }
             }
         }
         .onChange(of: scenePhase) { phase in
-            if phase != .active { recorder.stop() }
+            recorder.lifecycle(String(describing: phase))
+            if phase == .background { recorder.stop(reason: "scene_background") }
         }
     }
 }

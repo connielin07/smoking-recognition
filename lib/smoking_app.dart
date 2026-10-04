@@ -8,10 +8,10 @@ import 'models.dart';
 import 'services.dart';
 import 'watch_motion.dart';
 import 'watch_screens.dart';
+import 'research_screens.dart';
+import 'user_screens.dart';
 
-const _orange = Color(0xfffe7b45),
-    _ink = Color(0xff272331),
-    _cream = Color(0xfffff8f5);
+const _orange = Color(0xfffe7b45), _ink = Color(0xff272331);
 
 class SmokingRecognitionApp extends StatefulWidget {
   const SmokingRecognitionApp({super.key});
@@ -20,61 +20,20 @@ class SmokingRecognitionApp extends StatefulWidget {
 }
 
 class _SmokingRecognitionAppState extends State<SmokingRecognitionApp> {
-  final repository = LocalSessionRepository();
   final SensorGateway gateway =
       !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
       ? WatchSensorGateway()
       : SimulatedSensorGateway();
-  String? guestName;
-  List<SmokingSession> sessions = [];
-  bool loading = true;
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    final name = await repository.loadGuestName();
-    final loaded = await repository.loadSessions();
-    if (mounted) {
-      setState(() {
-        guestName = name;
-        sessions = loaded;
-        loading = false;
-      });
-    }
-  }
-
-  Future<void> _setName(String name) async {
-    await repository.saveGuestName(name);
-    setState(() => guestName = name);
-  }
-
-  Future<void> _save(SmokingSession session) async {
-    await repository.saveSession(session);
-    setState(() => sessions = [session, ...sessions]);
-  }
-
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
     title: '戒菸動作辨識',
-    theme: ThemeData(
-      useMaterial3: true,
-      scaffoldBackgroundColor: _cream,
-      colorScheme: ColorScheme.fromSeed(seedColor: _orange),
+    theme: researchTheme(),
+    home: UserShell(
+      gateway: gateway is WatchSensorGateway
+          ? gateway as WatchSensorGateway
+          : null,
     ),
-    home: loading
-        ? const Scaffold(body: Center(child: CircularProgressIndicator()))
-        : guestName == null
-        ? GuestScreen(onSubmit: _setName)
-        : DashboardScreen(
-            name: guestName!,
-            sessions: sessions,
-            gateway: gateway,
-            onSave: _save,
-          ),
   );
 }
 

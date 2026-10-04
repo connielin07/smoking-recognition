@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smoking_recognition/models.dart';
 import 'package:smoking_recognition/smoking_app.dart';
@@ -6,17 +5,20 @@ import 'package:smoking_recognition/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('guest access opens the Chinese dashboard', (tester) async {
+  testWidgets('user home has real empty history and three tabs', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const SmokingRecognitionApp());
     await tester.pumpAndSettle();
-    expect(find.text('吸菸動作辨識'), findsOneWidget);
-
-    await tester.enterText(find.byType(TextField), '小安');
-    await tester.tap(find.text('開始使用'));
+    expect(find.text('今日概況'), findsOneWidget);
+    expect(find.text('首頁'), findsOneWidget);
+    expect(find.text('歷史'), findsOneWidget);
+    expect(find.text('設定'), findsOneWidget);
+    expect(find.textContaining('模型尚未啟用'), findsWidgets);
+    await tester.tap(find.text('歷史'));
     await tester.pumpAndSettle();
-    expect(find.text('你好，小安'), findsOneWidget);
-    expect(find.text('開始一次動作辨識'), findsOneWidget);
+    expect(find.text('尚無歷史紀錄'), findsOneWidget);
   });
 
   test('recognizer creates an interval for a high energy sequence', () {

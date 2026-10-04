@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 
 import 'models.dart';
+import 'research.dart';
 import 'services.dart';
 
 class WatchSensorGateway implements SensorGateway {
@@ -49,8 +50,41 @@ class WatchSensorGateway implements SensorGateway {
     _connected = false;
   }
 
-  Future<void> start() async => methods.invokeMethod<void>('start');
-  Future<void> stop() async => methods.invokeMethod<void>('stop');
+  Future<WatchStartResult> start() async {
+    final reply = await methods.invokeMapMethod<String, dynamic>('start');
+    final id = reply?['sessionID'] as String?;
+    if (id == null || id.isEmpty) throw StateError('手錶未回傳錄製編號，請在手錶確認錄製狀態。');
+    return WatchStartResult(
+      id,
+      // Older Watch builds lack this flag: never attach a new draft blindly.
+      alreadyRecording: reply?['alreadyRecording'] != false,
+    );
+  }
+
+  Future<List<ResearchSession>> researchSessions() async {
+    final items =
+        await methods.invokeListMethod<dynamic>('researchSessions') ?? [];
+    return items
+        .map(
+          (item) =>
+              ResearchSession.fromJson(Map<String, dynamic>.from(item as Map)),
+        )
+        .toList();
+  }
+
+  Future<void> saveResearch(ResearchSession record) =>
+      methods.invokeMethod<void>('saveResearch', record.toJson());
+  Future<void> shareResearch(ResearchSession record) async {
+    if (!record.canExport) throw StateError('請等待完整檔案並完成標注確認後再匯出。');
+    await methods.invokeMethod<void>('shareResearch', {
+      'session_id': record.id,
+      'session_csv': record.sessionCsv,
+      'annotations_csv': record.annotationCsv,
+    });
+  }
+
+  Future<void> stop({String? sessionId}) async =>
+      methods.invokeMethod<void>('stop', {'session_id': ?sessionId});
   Future<List<Map<String, dynamic>>> recordings() async {
     final files = await methods.invokeListMethod<dynamic>('recordings') ?? [];
     return files.map((f) => Map<String, dynamic>.from(f as Map)).toList();

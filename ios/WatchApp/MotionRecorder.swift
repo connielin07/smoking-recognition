@@ -1,6 +1,7 @@
 import Combine
 import CoreMotion
 import Foundation
+import WatchKit
 import WatchConnectivity
 
 // A foreground research recorder. No workout or background execution is claimed.
@@ -16,6 +17,17 @@ final class MotionRecorder: NSObject, ObservableObject, WCSessionDelegate {
     private var batch: [[String: Any]] = []
     private var anchor = 0.0
     private var sequence = 0
+    private var diagnostics: [[String: Any]] = []
+    private var startWall = 0.0
+    private var startBattery: Float = -1
+    private var previousUptime: Double?
+    private var discontinuities = 0
+    private var maxInterval = 0.0
+    private var reasons: [String: [String: Any]] = [:]
+    func lifecycle(_ value: String) {
+        diagnostics.append(["event": value, "unix_s": Date().timeIntervalSince1970, "recording": recording])
+        if diagnostics.count > 100 { diagnostics.removeFirst() }
+    }
     private let directory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("Recordings", isDirectory: true)
 
@@ -23,6 +35,20 @@ final class MotionRecorder: NSObject, ObservableObject, WCSessionDelegate {
         super.init()
         do { try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true) }
         catch { status = error.localizedDescription }
+        if let urls = try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) {
+            for url in urls where url.pathExtension == "csv" {
+                if let file = try? FileHandle(forUpdating: url) {
+                    defer { try? file.close() }
+                    if let length = try? file.seekToEnd(), length > 0 {
+                        let offset = length > 65536 ? length - 65536 : 0
+                        try? file.seek(toOffset: offset)
+                        if let tail = try? file.read(upToCount: 65536), tail.last != 10, let newline = tail.lastIndex(of: 10) {
+                            try? file.truncate(atOffset: offset + UInt64(tail.distance(from: tail.startIndex, to: newline)) + 1)
+                        }
+                    }
+                }
+            }
+        }
         session.delegate = self
         session.activate()
     }
@@ -37,6 +63,11 @@ final class MotionRecorder: NSObject, ObservableObject, WCSessionDelegate {
         }
         do {
             sessionID = UUID().uuidString
+            diagnostics = []; previousUptime = nil; discontinuities = 0; maxInterval = 0
+            startWall = Date().timeIntervalSince1970
+            WKInterfaceDevice.current().isBatteryMonitoringEnabled = true
+            startBattery = WKInterfaceDevice.current().batteryLevel
+            lifecycle("start_manual")
             let url = directory.appendingPathComponent(sessionID + ".csv")
             try Data("session_id,sequence,timestamp_unix_s,watch_uptime_s,ax_m_s2,ay_m_s2,az_m_s2,gx_deg_s,gy_deg_s,gz_deg_s\n".utf8).write(to: url)
             file = try FileHandle(forWritingTo: url)
@@ -52,7 +83,7 @@ final class MotionRecorder: NSObject, ObservableObject, WCSessionDelegate {
         motion.deviceMotionUpdateInterval = 1.0 / 20.0
         motion.startDeviceMotionUpdates(to: .main) { [weak self] data, error in
             guard let self, self.recording else { return }
-            if let error { self.stop(); self.status = error.localizedDescription; self.publishStatus(); return }
+            if let error { self.stop(reason: "sensor_error"); self.status = error.localizedDescription; self.publishStatus(); return }
             guard let data else { return }
             let a = data.userAcceleration, g = data.gravity, r = data.rotationRate
             let values = [(a.x + g.x) * 9.80665, (a.y + g.y) * 9.80665, (a.z + g.z) * 9.80665,
@@ -61,9 +92,15 @@ final class MotionRecorder: NSObject, ObservableObject, WCSessionDelegate {
             let sample: [String: Any] = ["timestamp": timestamp, "uptime": data.timestamp,
                 "sequence": self.sequence, "ax": values[0], "ay": values[1], "az": values[2],
                 "gx": values[3], "gy": values[4], "gz": values[5]]
+            if let previous = self.previousUptime {
+                let interval = data.timestamp - previous
+                self.maxInterval = max(self.maxInterval, interval)
+                if interval > 0.1 { self.discontinuities += 1 }
+            }
+            self.previousUptime = data.timestamp
             let row = "\(self.sessionID),\(self.sequence),\(timestamp),\(data.timestamp)," + values.map { String($0) }.joined(separator: ",") + "\n"
             do { try self.file?.write(contentsOf: Data(row.utf8)) }
-            catch { self.stop(); self.status = "儲存失敗：\(error.localizedDescription)"; self.publishStatus(); return }
+            catch { self.stop(reason: "storage_error"); self.status = "儲存失敗：\(error.localizedDescription)"; self.publishStatus(); return }
             self.sequence += 1
             self.count += 1
             self.batch.append(sample)
@@ -73,8 +110,19 @@ final class MotionRecorder: NSObject, ObservableObject, WCSessionDelegate {
         return nil
     }
 
-    func stop() {
+    func stop(reason: String = "user_stop") {
         guard recording else { return }
+        lifecycle("stop_" + reason)
+        let summary: [String: Any] = ["mode": "manual", "background_validated": false, "start_unix_s": startWall,
+            "end_unix_s": Date().timeIntervalSince1970, "start_battery": startBattery,
+            "end_battery": WKInterfaceDevice.current().batteryLevel, "max_interval_s": maxInterval,
+            "discontinuities": discontinuities, "lifecycle": diagnostics]
+        reasons[sessionID] = ["stop_reason": reason, "diagnostics": summary]
+        let diagnosticDir = directory.appendingPathComponent("Diagnostics", isDirectory: true)
+        try? FileManager.default.createDirectory(at: diagnosticDir, withIntermediateDirectories: true)
+        if let data = try? JSONSerialization.data(withJSONObject: reasons[sessionID]!) {
+            try? data.write(to: diagnosticDir.appendingPathComponent(sessionID + ".json"), options: .atomic)
+        }
         motion.stopDeviceMotionUpdates()
         recording = false
         flushLive()
@@ -104,15 +152,23 @@ final class MotionRecorder: NSObject, ObservableObject, WCSessionDelegate {
             let queued = Set(session.outstandingFileTransfers.map { $0.file.fileURL.lastPathComponent })
             for url in try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
                 where url.pathExtension == "csv" && url != activeURL && !queued.contains(url.lastPathComponent) {
-                session.transferFile(url, metadata: ["type": "motionCSV", "schema": 1])
+                let id = url.deletingPathExtension().lastPathComponent
+                var metadata: [String: Any] = ["type": "motionCSV", "schema": 1]
+                if let stored = try? Data(contentsOf: directory.appendingPathComponent("Diagnostics/" + id + ".json")),
+                   let value = try? JSONSerialization.jsonObject(with: stored) as? [String: Any] { metadata.merge(value) { _, new in new } }
+                session.transferFile(url, metadata: metadata)
             }
         } catch { status = error.localizedDescription }
     }
 
     private func publishStatus() {
         guard session.activationState == .activated else { return }
-        try? session.updateApplicationContext(["recording": recording, "count": count,
-                                              "sessionID": sessionID, "status": status])
+        let state: [String: Any] = ["recording": recording, "count": count,
+            "sessionID": sessionID, "status": status,
+            "stop_reason": reasons[sessionID]?["stop_reason"] ?? ""]
+        try? session.updateApplicationContext(state)
+        if session.isReachable { session.sendMessage(["type": "watchState", "state": state], replyHandler: nil, errorHandler: nil) }
+
     }
 
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
@@ -129,11 +185,26 @@ final class MotionRecorder: NSObject, ObservableObject, WCSessionDelegate {
         DispatchQueue.main.async {
             switch message["command"] as? String {
             case "start":
+                let alreadyRecording = self.recording
                 if let error = self.start() { replyHandler(["error": error]) }
-                else { replyHandler(["recording": self.recording, "sessionID": self.sessionID]) }
-            case "stop": self.stop(); replyHandler(["recording": false])
+                else { replyHandler(["recording": self.recording, "sessionID": self.sessionID,
+                                     "alreadyRecording": alreadyRecording]) }
+            case "stop":
+                guard let target = message["sessionID"] as? String, target == self.sessionID else {
+                    replyHandler(["error": "錄製編號已變更，請重新同步手錶狀態。"]); return
+                }
+                self.stop(); self.publishStatus()
+                replyHandler(["recording": false, "sessionID": self.sessionID])
             default: replyHandler(["error": "Unknown command"])
             }
+        }
+    }
+    func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
+        DispatchQueue.main.async {
+            guard userInfo["command"] as? String == "stop",
+                  let target = userInfo["sessionID"] as? String,
+                  target == self.sessionID else { return }
+            self.stop(); self.publishStatus()
         }
     }
     func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {

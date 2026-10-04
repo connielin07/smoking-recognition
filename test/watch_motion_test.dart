@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smoking_recognition/watch_motion.dart';
+import 'package:smoking_recognition/research.dart';
 import 'package:smoking_recognition/watch_screens.dart';
 
 class FakeWatch extends WatchSensorGateway {
@@ -11,12 +12,13 @@ class FakeWatch extends WatchSensorGateway {
   @override
   Stream<Map<String, dynamic>> get events => controller.stream;
   @override
-  Future<void> start() async {
+  Future<WatchStartResult> start() async {
     if (failStart) throw StateError('Watch unavailable');
+    return const WatchStartResult('one');
   }
 
   @override
-  Future<void> stop() async {
+  Future<void> stop({String? sessionId}) async {
     if (failStop) throw StateError('Stop failed; stop on Watch');
   }
 }

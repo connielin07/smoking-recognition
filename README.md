@@ -1,27 +1,19 @@
-# Smoking Recognition / Apple Watch motion capture
+# Smoking history / Apple Watch six-axis capture
 
-Flutter iPhone app with a native SwiftUI watchOS companion. On iOS, the app uses
-Apple Watch sensor data; other platforms retain the explicitly labeled demo mode.
+Flutter iPhone app, SwiftUI Watch companion and PHP / SQLite account and research website at https://service.cocotoget.com/.
 
-## Run on your iPhone and Watch
+## User workflow
 
-1. Run `flutter pub get`, then open `ios/Runner.xcworkspace` in Xcode.
-2. Select your signing team for **Runner** and **SmokingWatch**. Keep their bundle
-   identifiers related: `<iPhone bundle>.watchkitapp`; if changing identifiers,
-   also update `WKCompanionAppBundleIdentifier` in `ios/WatchApp/Info.plist`.
-3. Run **Runner** on your iPhone. The embedded Watch companion can be installed
-   from the iPhone's Watch app, or run **SmokingWatch** on the paired Watch in Xcode.
-4. Open **腕部動作記錄** on the Watch and allow Motion access. On iPhone enter a
-   guest nickname, open device management to check the paired Watch, then start.
-   You can also start/stop directly on the Watch without an immediate phone link.
-5. Keep the Watch app visible while recording. Tap stop on either device.
-   Open iPhone device management to refresh and share received CSV files to Files,
-   AirDrop, or another destination. If disconnected, stop on the Watch; use
-   **重試傳送** after reconnecting if delivery has not completed.
+1. Install Runner and SmokingWatch with your signing team, then open the Watch app and allow motion access.
+2. Continue as a guest or create an email account. Verify email (or complete email password reset) to receive a fixed research number automatically.
+3. Save dominant hand and wearing wrist once in Settings. Tap **開始記錄抽菸**, then **結束並保存**. No activity/posture/quality form is required.
+4. Keep the Watch app visible. Leaving it stops and saves manual recording. The iPhone receives complete RAW and, for owned account records, schedules a native disk-backed upload. Wi-Fi is the default; cellular can be enabled.
+5. Home and History show actual self-reported recordings, not model predictions or puff counts. Technical annotations and intervals are managed on the research website.
+6. Guest/legacy records require explicit ownership confirmation before upload. Other accounts' local records remain isolated. New phones can retrieve account history and cache it offline.
 
-Requires iOS 15+ and watchOS 10+. Real sensors and WatchConnectivity file transfers
-must be checked with a paired physical iPhone and Apple Watch; the simulator
-cannot validate sensor capture or file delivery.
+Credentials use Keychain. Offline logout clears local credentials and queues remote token revocation in Keychain. RAW backups remain local after upload. The model is not enabled, and background collection is not validated.
+
+Requires iOS 15+ and watchOS 10+. Real sampling, WatchConnectivity and background transfers require physical-device acceptance.
 
 ## Data contract
 
@@ -48,9 +40,19 @@ The iPhone copies received files into its Documents/WatchRecordings directory
 before the WatchConnectivity callback returns. Repeated deliveries of the same
 UUID filename do not create duplicate recordings. Watch files remain pending
 until transport completes, then move to a local `Sent` backup directory.
-No cloud upload or automatic backup deletion is configured. OS transport success
+Account-owned files are uploaded automatically through background URLSession; backup deletion is not configured. OS transport success
 is not an application-level acknowledgement of iPhone storage success; monitor
 storage errors and preserve the Watch backup if a transfer fails to appear.
+
+## Research website and export
+
+The website uses email/password accounts, server-assigned research numbers and researcher roles. Ordinary users can only read/upload their own recordings; researcher annotation and version history are separate from user reports.
+
+RAW schema is unchanged. Website ZIP exports RAW, session CSV and annotations CSV. Companion schema v2 retains existing columns and adds collection/mode/source and interval type. Cross-file intervals are clipped per chunk and related by collection ID. Empty counts stay unknown; simulated data stays explicitly simulated.
+
+Metadata is saved atomically as JSON under Documents/WatchRecordings/Research. Native RAW summaries stream off the UI thread. Repeated same-ID uploads are idempotent; conflicting content is rejected. Existing Watch recordings never acquire the currently logged-in identity without explicit confirmation.
+
+See [website setup](research-web/README.md) and [background validation](docs/background-validation.md).
 
 ## Session scope and recognition
 
@@ -88,12 +90,16 @@ Apple API references: [Core Motion](https://developer.apple.com/documentation/co
 ```
 flutter analyze
 flutter test
+./tool/test_native_research.sh
 flutter build ios --simulator
 xcodebuild -project ios/Runner.xcodeproj -scheme SmokingWatch \
   -sdk watchsimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build
 ```
 
-Physical-device acceptance: record wrist motion for 30 seconds; confirm both
+Physical-device acceptance: record a labeled simulated-straw trial and a drinking
+trial, confirm their quality, restart the phone app, and verify retained metadata
+and matching session IDs across all three exported CSVs. For sensor acceptance,
+record wrist motion for 30 seconds; confirm both
 sets of axes update; stop; wait for a CSV; export and check monotonic sequence,
 positive timestamp deltas near 0.05 seconds, approximately 600 rows, acceleration
 near gravity when stationary, and rotation near zero when stationary. Repeat
