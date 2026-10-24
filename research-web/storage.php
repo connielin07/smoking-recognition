@@ -1,6 +1,6 @@
 <?php
 // PHP 7.4 compatible. No persistent workers or external database server.
-const ACTIVITIES = ['smoking'=>'抽菸','simulated_straw'=>'抽吸管模擬','drinking'=>'喝水','eating'=>'飲食','touching_face'=>'摸臉','yawning'=>'打哈欠','brushing_teeth'=>'刷牙','idle'=>'靜止','other'=>'其他'];
+const ACTIVITIES = ['smoking'=>'抽菸','simulated_straw'=>'抽吸管模擬','phone_call'=>'打電話','eating_with_hands'=>'徒手進食','drinking_from_mug'=>'用馬克杯喝水','eating_with_chopsticks'=>'用筷子進食','drinking_from_bottle'=>'用水瓶喝水','eating_with_spoon'=>'用湯匙進食','adjusting_glasses'=>'推眼鏡','drinking'=>'喝水','eating'=>'飲食','touching_face'=>'摸臉','yawning'=>'打哈欠','brushing_teeth'=>'刷牙','idle'=>'靜止','other'=>'其他'];
 const POSTURES = ['seated'=>'坐著','standing'=>'站著','walking'=>'走路','other'=>'其他'];
 function database($dir) {
     $db = new PDO('sqlite:'.$dir.'/research.sqlite');
@@ -12,6 +12,7 @@ function database($dir) {
     return $db;
 }
 function parseRaw($path, $chart=false) {
+    if (isBinaryRaw($path)) return parseBinaryRaw($path,$chart);
     $f = fopen($path, 'rb');
     if (!$f) throw new RuntimeException('無法讀取 CSV');
     try {
@@ -41,6 +42,75 @@ function parseRaw($path, $chart=false) {
         if (!$n) throw new RuntimeException('CSV 沒有樣本');
         return ['id'=>$id,'start_unix_s'=>$first[1],'end_unix_s'=>$last[1],'sample_count'=>$n,'sampling_hz'=>$n>1?($n-1)/($last[2]-$first[2]):null,'sequence_gaps'=>$gaps,'points'=>$points];
     } finally { fclose($f); }
+}
+// Binary v3 is deliberately independent of filename (PHP uploads use temporary names).
+function isBinaryRaw($path) {
+    $f=fopen($path,'rb');if(!$f)throw new RuntimeException('無法讀取原始資料');
+    try{return fread($f,8)==='SMKRAW03';}finally{fclose($f);}
+}
+function rawPath($dir,$id) {
+    return is_file($dir.'/raw/'.$id.'.bin')?$dir.'/raw/'.$id.'.bin':$dir.'/raw/'.$id.'.csv';
+}
+function binaryRows($path,$consume,$limit=null) {
+    $f=fopen($path,'rb');if(!$f)throw new RuntimeException('無法讀取原始資料');
+    try {
+        $h=fread($f,44);$id=substr($h,8);
+        if(strlen($h)!==44||substr($h,0,8)!=='SMKRAW03'||!preg_match('/^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/D',$id))throw new RuntimeException('Binary header invalid');
+        $last=null;$n=0;
+        while(($limit===null||$n<$limit)&&($bytes=fread($f,72))!=='') {
+            if(strlen($bytes)!==72)throw new RuntimeException('Incomplete binary sample');
+            $seq=unpack('Vlow/Vhigh',substr($bytes,0,8));
+            // Sensor sequences must fit signed 64-bit integers on both platforms.
+            if($seq['high']>0x7fffffff)throw new RuntimeException('Invalid sequence');
+            $seq=$seq['high']*4294967296+$seq['low'];
+            $v=array_values(unpack('e8',substr($bytes,8)));array_unshift($v,$seq);
+            foreach($v as $x)if(!is_finite((float)$x))throw new RuntimeException('Invalid binary value');
+            if($v[1]<=0||$v[2]<0||($last&&($v[0]<=$last[0]||$v[1]<=$last[1]||$v[2]<=$last[2])))throw new RuntimeException('Invalid binary sequence or time');
+            $consume($id,$v);$last=$v;$n++;
+        }
+        if(!$n)throw new RuntimeException('Binary has no samples');
+    } finally {fclose($f);}
+}
+function parseBinaryRaw($path,$chart=false) {
+    $n=0;$gaps=0;$last=null;$first=null;$id=null;$points=[];$stride=1;
+    binaryRows($path,function($rowId,$v)use(&$n,&$gaps,&$last,&$first,&$id,&$points,&$stride,$chart){
+        $id=$rowId;$gaps+=$last?$v[0]-$last[0]-1:$v[0];if($first===null)$first=$v;
+        if($chart&&$n%$stride===0){$points[]=array_merge([$v[1]-$first[1]],array_slice($v,3));if(count($points)>2000){$points=array_values(array_filter($points,function($k){return $k%2===0;},ARRAY_FILTER_USE_KEY));$stride*=2;}}
+        $last=$v;$n++;
+    });
+    return ['id'=>$id,'start_unix_s'=>$first[1],'end_unix_s'=>$last[1],'sample_count'=>$n,'sampling_hz'=>$n>1?($n-1)/($last[2]-$first[2]):null,'sequence_gaps'=>$gaps,'points'=>$points];
+}
+function rawPreview($path) {
+    $columns=['session_id','sequence','timestamp_unix_s','watch_uptime_s','ax_m_s2','ay_m_s2','az_m_s2','gx_deg_s','gy_deg_s','gz_deg_s'];
+    $rows=[];
+    if(isBinaryRaw($path)) {
+        binaryRows($path,function($id,$v)use(&$rows){
+            $cells=[$id,(string)$v[0]];
+            foreach(array_slice($v,1) as $x)$cells[]=str_replace(',', '.', sprintf('%.17g',$x));
+            $rows[]=$cells;
+        },20);
+    } else {
+        $f=fopen($path,'rb');if(!$f)throw new RuntimeException('無法讀取原始資料');
+        try {
+            $header=fgetcsv($f);if(isset($header[0]))$header[0]=preg_replace('/^\xEF\xBB\xBF/', '', $header[0]);
+            if($header!==$columns)throw new RuntimeException('CSV 欄位不符');
+            while(count($rows)<20&&($r=fgetcsv($f))!==false){if(count($r)!==10)throw new RuntimeException('CSV 資料列無效');$rows[]=$r;}
+        }finally{fclose($f);}
+    }
+    return ['columns'=>$columns,'rows'=>$rows,'limit'=>20];
+}
+function rawCsv($raw,$destination) {
+    if(!isBinaryRaw($raw))return $raw;
+    $f=fopen($destination,'wb');if(!$f)throw new RuntimeException('Cannot export CSV');
+    try {
+        fwrite($f,"session_id,sequence,timestamp_unix_s,watch_uptime_s,ax_m_s2,ay_m_s2,az_m_s2,gx_deg_s,gy_deg_s,gz_deg_s\n");
+        binaryRows($raw,function($id,$v)use($f){
+            // 17 significant digits round-trip IEEE-754 doubles without precision loss.
+            $cells=[$id,(string)$v[0]];foreach(array_slice($v,1) as $x)$cells[]=str_replace(',', '.', sprintf('%.17g',$x));
+            if(fwrite($f,implode(',',$cells)."\n")===false)throw new RuntimeException('CSV write failed');
+        });
+    } finally {fclose($f);}
+    return $destination;
 }
 function annotation($a) {
     $out=[];

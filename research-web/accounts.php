@@ -7,17 +7,22 @@ function migrateAccounts($db) {
     $db->exec('CREATE TABLE IF NOT EXISTS annotation_versions (id INTEGER PRIMARY KEY, session_id TEXT NOT NULL, actor INTEGER NOT NULL, data TEXT NOT NULL, at INTEGER NOT NULL)');
     $db->exec('CREATE TABLE IF NOT EXISTS intervals (id TEXT PRIMARY KEY, collection_id TEXT NOT NULL, start REAL NOT NULL, end REAL NOT NULL, activity TEXT NOT NULL, source TEXT NOT NULL, notes TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1, actor INTEGER NOT NULL, updated_at INTEGER NOT NULL)');
     $db->exec('CREATE TABLE IF NOT EXISTS account_role_audit (id INTEGER PRIMARY KEY, actor INTEGER, target INTEGER NOT NULL, old_role TEXT NOT NULL, new_role TEXT NOT NULL, at INTEGER NOT NULL)');
-    $db->exec('BEGIN IMMEDIATE');
-    try{$db->exec("INSERT INTO account_role_audit (actor,target,old_role,new_role,at) SELECT NULL,id,role,'admin',strftime('%s','now') FROM users WHERE role='researcher'");$db->exec("UPDATE users SET role='admin' WHERE role='researcher'");$db->exec('COMMIT');}catch(Throwable $e){$db->exec('ROLLBACK');throw $e;}
+    // After migration, ordinary requests must not acquire a writer lock.
+    $legacy=$db->query("SELECT 1 FROM users WHERE role='researcher' LIMIT 1");
+    $needsRoleMigration=(bool)$legacy->fetchColumn();$legacy->closeCursor();
+    if($needsRoleMigration) {
+        $db->exec('BEGIN IMMEDIATE');
+        try{$db->exec("INSERT INTO account_role_audit (actor,target,old_role,new_role,at) SELECT NULL,id,role,'admin',strftime('%s','now') FROM users WHERE role='researcher'");$db->exec("UPDATE users SET role='admin' WHERE role='researcher'");$db->exec('COMMIT');}catch(Throwable $e){$db->exec('ROLLBACK');throw $e;}
+    }
     $cols=array_column($db->query('PRAGMA table_info(recordings)')->fetchAll(),'name');
-    foreach (['account_id'=>'INTEGER','collection_id'=>'TEXT','mode'=>'TEXT DEFAULT "manual"','source'=>'TEXT DEFAULT "unknown"','context'=>'TEXT DEFAULT "{}"','version'=>'INTEGER DEFAULT 0'] as $name=>$type) if (!in_array($name,$cols,true)) $db->exec('ALTER TABLE recordings ADD COLUMN '.$name.' '.$type);
+    foreach (['account_id'=>'INTEGER','collection_id'=>'TEXT','mode'=>'TEXT DEFAULT "manual"','source'=>'TEXT DEFAULT "unknown"','context'=>'TEXT DEFAULT "{}"','version'=>'INTEGER DEFAULT 0','deleted_at'=>'INTEGER','deleted_by'=>'INTEGER'] as $name=>$type) if (!in_array($name,$cols,true)) $db->exec('ALTER TABLE recordings ADD COLUMN '.$name.' '.$type);
 }
 function queryOne($db,$sql,$args) { $q=$db->prepare($sql);$q->execute($args);return $q->fetch(); }
 function publicUser($u) { return array_intersect_key($u,array_flip(['id','email','name','role','participant_id'])); }
 function isAdmin($u) { return $u && $u['role']==='admin'; }
 function adminAccounts($db,$actor) {
     if(!$actor || $actor['role']!=='admin')throw new RuntimeException('需要管理員權限');
-    return $db->query('SELECT u.id,u.email,u.name,u.role,u.verified,u.participant_id,u.created_at,COUNT(r.id) AS recording_count FROM users u LEFT JOIN recordings r ON r.account_id=u.id GROUP BY u.id ORDER BY u.created_at DESC,u.id DESC')->fetchAll();
+    return $db->query('SELECT u.id,u.email,u.name,u.role,u.verified,u.participant_id,u.created_at,COUNT(r.id) AS recording_count FROM users u LEFT JOIN recordings r ON r.account_id=u.id AND r.deleted_at IS NULL GROUP BY u.id ORDER BY u.created_at DESC,u.id DESC')->fetchAll();
 }
 function setAccountRole($db,$actor,$a) {
     if(!$actor || $actor['role']!=='admin')throw new RuntimeException('需要管理員權限');
@@ -105,9 +110,10 @@ function authOperation($db,$config,$op,$a,$sender=null,$researchOnly=false) {
     throw new RuntimeException('未知帳號操作');
 }
 function saveUpload($db,$dir,$tmp,$u,$a) {
-    $s=parseRaw($tmp);$id=$s['id'];$target=$dir.'/raw/'.$id.'.csv';$old=queryOne($db,'SELECT * FROM recordings WHERE id=?',[$id]);
+    $s=parseRaw($tmp);$id=$s['id'];$target=$dir.'/raw/'.$id.(isBinaryRaw($tmp)?'.bin':'.csv');$old=queryOne($db,'SELECT * FROM recordings WHERE id=?',[$id]);
     if($old) {
         if((int)$old['account_id']!==(int)$u['id'])throw new RuntimeException('此錄製屬於其他帳號或待研究者關聯');
+        if($old['deleted_at']!==null)throw new RuntimeException('此錄製已由管理員刪除，未重新建立');
         if(!is_file($target)||hash_file('sha256',$target)!==hash_file('sha256',$tmp))throw new RuntimeException('相同 ID 已有不同內容');
         return ['id'=>$id,'duplicate'=>true];
     }
@@ -117,15 +123,24 @@ function saveUpload($db,$dir,$tmp,$u,$a) {
     if(strlen(json_encode($a))>16384)throw new RuntimeException('錄製資訊過大');
     $a['participant_id']=$u['participant_id'];unset($a['account_id']);
     foreach(['dominant_hand','wearing_wrist'] as $key)if(!in_array($a[$key]??'', ['left','right'],true))throw new RuntimeException('請先設定左右手');
+    $existing=rawPath($dir,$id);if(is_file($existing)&&$existing!==$target)throw new RuntimeException('原始檔格式衝突');
     if(is_file($target)&&hash_file('sha256',$target)!==hash_file('sha256',$tmp))throw new RuntimeException('原始檔內容衝突');
     if(!is_file($target)) { if(!copy($tmp,$target))throw new RuntimeException('儲存失敗');chmod($target,0660); }
     $initial=['participant_id'=>$u['participant_id'],'dominant_hand'=>$a['dominant_hand'],'wearing_wrist'=>$a['wearing_wrist']];
     $db->prepare('INSERT INTO recordings (id,summary,annotation,uploaded_at,account_id,collection_id,mode,source,context) VALUES (?,?,?, ?,?,?,?,?,?)')->execute([$id,json_encode($s),json_encode($initial),time(),$u['id'],$col,$mode,$source,json_encode($a,JSON_UNESCAPED_UNICODE)]);
     return ['id'=>$id,'duplicate'=>false];
 }
+function deleteRecording($db,$u,$id,$version) {
+    if(!isAdmin($u))throw new RuntimeException('需要管理員權限');
+    if(!is_int($version)||$version<0)throw new RuntimeException('錄製版本無效');
+    $q=$db->prepare('UPDATE recordings SET deleted_at=?,deleted_by=?,version=version+1 WHERE id=? AND version=? AND deleted_at IS NULL');
+    $q->execute([time(),$u['id'],$id,$version]);
+    if(!$q->rowCount())throw new RuntimeException('錄製已變更或已刪除，請重新整理');
+    return ['ok'=>true];
+}
 function saveInterval($db,$u,$a) {
     if(!isAdmin($u))throw new RuntimeException('需要管理員權限');
-    $col=$a['collection_id']??'';$q=$db->prepare('SELECT summary FROM recordings WHERE collection_id=? OR (collection_id IS NULL AND id=?)');$q->execute([$col,$col]);$rows=$q->fetchAll();if(!$rows)throw new RuntimeException('找不到收集資料');
+    $col=$a['collection_id']??'';$q=$db->prepare('SELECT summary FROM recordings WHERE deleted_at IS NULL AND (collection_id=? OR (collection_id IS NULL AND id=?))');$q->execute([$col,$col]);$rows=$q->fetchAll();if(!$rows)throw new RuntimeException('找不到收集資料');
     $start=INF;$end=-INF;foreach($rows as $r){$s=json_decode($r['summary'],true);$start=min($start,$s['start_unix_s']);$end=max($end,$s['end_unix_s']);}
     $x=$a['start']??null;$y=$a['end']??null;
     if(!is_numeric($x)||!is_numeric($y)||!is_finite((float)$x)||!is_finite((float)$y)||$x>=$y||$x<$start||$y>$end)throw new RuntimeException('區間起訖必須位於收集時間範圍內');

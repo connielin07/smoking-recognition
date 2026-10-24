@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AC2026102000000000000003 /* MotionSampleRate.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC2026102000000000000004 /* MotionSampleRate.swift */; };
+		AC2026102000000000000001 /* WatchCaptureSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC2026102000000000000002 /* WatchCaptureSettings.swift */; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		2371A1DEBC1BFAEF52938883 /* WatchMotionBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEB34D01605D2375F389B644 /* WatchMotionBridge.swift */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
@@ -20,6 +22,11 @@
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
+		AC2026101100000000000001 /* Shared/ChunkTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC2026101100000000000003 /* Shared/ChunkTransport.swift */; };
+		AC2026101100000000000002 /* Shared/ChunkTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC2026101100000000000003 /* Shared/ChunkTransport.swift */; };
+		AC2026101200000000000001 /* Shared/ResearchDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC2026101200000000000003 /* Shared/ResearchDiagnostics.swift */; };
+		AC2026101200000000000002 /* Shared/ResearchDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC2026101200000000000003 /* Shared/ResearchDiagnostics.swift */; };
+		AC2026101300000000000001 /* CaptureLifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC2026101300000000000002 /* CaptureLifecycle.swift */; };
 		ED0BDD2BE686AF6041BB1B71 /* SmokingWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3746FCFB6A9CA32DFF5CF49 /* SmokingWatchApp.swift */; };
 /* End PBXBuildFile section */
 
@@ -65,6 +72,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		AC2026102000000000000004 /* MotionSampleRate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionSampleRate.swift; sourceTree = "<group>"; };
+		AC2026102000000000000002 /* WatchCaptureSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchCaptureSettings.swift; sourceTree = "<group>"; };
 		0E54CA011C6420869299E955 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/WatchOS.platform/Developer/SDKs/WatchOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
@@ -86,6 +95,9 @@
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A3746FCFB6A9CA32DFF5CF49 /* SmokingWatchApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SmokingWatchApp.swift; sourceTree = "<group>"; };
 		A7787062F4EE08A6A8518837 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		AC2026101100000000000003 /* Shared/ChunkTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared/ChunkTransport.swift; sourceTree = SOURCE_ROOT; };
+		AC2026101200000000000003 /* Shared/ResearchDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared/ResearchDiagnostics.swift; sourceTree = SOURCE_ROOT; };
+		AC2026101300000000000002 /* CaptureLifecycle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureLifecycle.swift; sourceTree = "<group>"; };
 		EEB34D01605D2375F389B644 /* WatchMotionBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchMotionBridge.swift; sourceTree = "<group>"; };
 		F165AF01DD20E506BB67FA03 /* MotionRecorder.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MotionRecorder.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -118,10 +130,22 @@
 			path = RunnerTests;
 			sourceTree = "<group>";
 		};
+		3EA35F3B30864CC000BE6390 /* Recovered References */ = {
+			isa = PBXGroup;
+			children = (
+				AC2026101100000000000003 /* Shared/ChunkTransport.swift */,
+				AC2026101200000000000003 /* Shared/ResearchDiagnostics.swift */,
+			);
+			name = "Recovered References";
+			sourceTree = "<group>";
+		};
 		5347ED9D29BE010F54B3777B /* WatchApp */ = {
 			isa = PBXGroup;
 			children = (
 				A3746FCFB6A9CA32DFF5CF49 /* SmokingWatchApp.swift */,
+				AC2026101300000000000002 /* CaptureLifecycle.swift */,
+				AC2026102000000000000002 /* WatchCaptureSettings.swift */,
+				AC2026102000000000000004 /* MotionSampleRate.swift */,
 				F165AF01DD20E506BB67FA03 /* MotionRecorder.swift */,
 				A7787062F4EE08A6A8518837 /* Info.plist */,
 			);
@@ -149,6 +173,7 @@
 				331C8082294A63A400263BE5 /* RunnerTests */,
 				D84E51D89E201E112D3FBC28 /* Frameworks */,
 				5347ED9D29BE010F54B3777B /* WatchApp */,
+				3EA35F3B30864CC000BE6390 /* Recovered References */,
 			);
 			sourceTree = "<group>";
 		};
@@ -376,7 +401,12 @@
 			buildActionMask = 2147483647;
 			files = (
 				ED0BDD2BE686AF6041BB1B71 /* SmokingWatchApp.swift in Sources */,
+				AC2026102000000000000001 /* WatchCaptureSettings.swift in Sources */,
+				AC2026102000000000000003 /* MotionSampleRate.swift in Sources */,
+				AC2026101300000000000001 /* CaptureLifecycle.swift in Sources */,
 				93B10A64E4D24838788E3869 /* MotionRecorder.swift in Sources */,
+				AC2026101100000000000001 /* Shared/ChunkTransport.swift in Sources */,
+				AC2026101200000000000001 /* Shared/ResearchDiagnostics.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -388,6 +418,8 @@
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 				2371A1DEBC1BFAEF52938883 /* WatchMotionBridge.swift in Sources */,
+				AC2026101100000000000002 /* Shared/ChunkTransport.swift in Sources */,
+				AC2026101200000000000002 /* Shared/ResearchDiagnostics.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -494,7 +526,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.connielin07.smokingRecognition;
+				PRODUCT_BUNDLE_IDENTIFIER = com.connielin07.smokingRecognition.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
@@ -510,7 +542,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.connielin07.smokingRecognition.RunnerTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.connielin07.smokingRecognition.watchkitapp.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
@@ -527,7 +559,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.connielin07.smokingRecognition.RunnerTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.connielin07.smokingRecognition.watchkitapp.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Runner.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Runner";
@@ -542,7 +574,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.connielin07.smokingRecognition.RunnerTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.connielin07.smokingRecognition.watchkitapp.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Runner.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Runner";
@@ -554,18 +586,22 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "$(WATCH_CAPTURE_ENTITLEMENTS)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = AAV76R3ATU;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = WatchApp/Info.plist;
+				INFOPLIST_FILE = "$(WATCH_CAPTURE_INFO_PLIST)";
+				INFOPLIST_KEY_CFBundleDisplayName = "腕部動作記錄";
+				INFOPLIST_KEY_NSMotionUsageDescription = "記錄手腕加速度與旋轉速度，供動作研究與資料分析。";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.connielin07.smokingRecognition.watchkitapp;
 				IPHONEOS_DEPLOYMENT_TARGET = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.connielin07.smokingRecognition.watchkitapp;
+				PRODUCT_BUNDLE_IDENTIFIER = com.connielin07.smokingRecognition.watchkitapp.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
@@ -574,6 +610,7 @@
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 4;
 				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+				WATCH_CAPTURE_INFO_PLIST = WatchApp/Info.plist;
 			};
 			name = Debug;
 		};
@@ -704,7 +741,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.connielin07.smokingRecognition;
+				PRODUCT_BUNDLE_IDENTIFIER = com.connielin07.smokingRecognition.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
@@ -727,7 +764,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.connielin07.smokingRecognition;
+				PRODUCT_BUNDLE_IDENTIFIER = com.connielin07.smokingRecognition.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
@@ -740,18 +777,22 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "$(WATCH_CAPTURE_ENTITLEMENTS)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = AAV76R3ATU;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = WatchApp/Info.plist;
+				INFOPLIST_FILE = "$(WATCH_CAPTURE_INFO_PLIST)";
+				INFOPLIST_KEY_CFBundleDisplayName = "腕部動作記錄";
+				INFOPLIST_KEY_NSMotionUsageDescription = "記錄手腕加速度與旋轉速度，供動作研究與資料分析。";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.connielin07.smokingRecognition.watchkitapp;
 				IPHONEOS_DEPLOYMENT_TARGET = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.connielin07.smokingRecognition.watchkitapp;
+				PRODUCT_BUNDLE_IDENTIFIER = com.connielin07.smokingRecognition.watchkitapp.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
@@ -761,6 +802,7 @@
 				TARGETED_DEVICE_FAMILY = 4;
 				VALIDATE_PRODUCT = YES;
 				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+				WATCH_CAPTURE_INFO_PLIST = WatchApp/Info.plist;
 			};
 			name = Release;
 		};
@@ -769,18 +811,22 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "$(WATCH_CAPTURE_ENTITLEMENTS)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = AAV76R3ATU;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = WatchApp/Info.plist;
+				INFOPLIST_FILE = "$(WATCH_CAPTURE_INFO_PLIST)";
+				INFOPLIST_KEY_CFBundleDisplayName = "腕部動作記錄";
+				INFOPLIST_KEY_NSMotionUsageDescription = "記錄手腕加速度與旋轉速度，供動作研究與資料分析。";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.connielin07.smokingRecognition.watchkitapp;
 				IPHONEOS_DEPLOYMENT_TARGET = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.connielin07.smokingRecognition.watchkitapp;
+				PRODUCT_BUNDLE_IDENTIFIER = com.connielin07.smokingRecognition.watchkitapp.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
@@ -790,6 +836,7 @@
 				TARGETED_DEVICE_FAMILY = 4;
 				VALIDATE_PRODUCT = YES;
 				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+				WATCH_CAPTURE_INFO_PLIST = WatchApp/Info.plist;
 			};
 			name = Profile;
 		};

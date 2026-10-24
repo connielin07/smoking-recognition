@@ -92,7 +92,7 @@ class _WatchDeviceScreenState extends State<WatchDeviceScreen> {
           Text(error!, style: const TextStyle(color: Colors.red)),
         const SizedBox(height: 24),
         const Text(
-          '已接收的 CSV',
+          '已接收的錄製資料',
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
         const Text('停止記錄後自動傳送。離線時先保存在手錶；傳送完成才會出現在這裡。'),
@@ -289,7 +289,7 @@ class _WatchLiveScreenState extends State<WatchLiveScreen> {
           scheduleMicrotask(_finishResearch);
         }
       } else if (event['type'] == 'file') {
-        message = '完整 CSV 已儲存至 iPhone，可在裝置管理分享。';
+        message = '完整錄製資料已儲存至 iPhone，可在裝置管理匯出 CSV。';
       } else if (event['type'] == 'error') {
         error = event['message'] as String?;
       }
@@ -306,7 +306,7 @@ class _WatchLiveScreenState extends State<WatchLiveScreen> {
       if (mounted) {
         setState(() {
           recording = false;
-          message = '已停止；等待手錶傳送完整 CSV。';
+          message = '已停止；等待手錶傳送完整錄製資料。';
         });
       }
     } catch (e) {
@@ -341,7 +341,7 @@ class _WatchLiveScreenState extends State<WatchLiveScreen> {
                 : recording
                 ? _stop
                 : _start,
-            child: Text(recording ? '停止並儲存 CSV' : '開始記錄'),
+            child: Text(recording ? '停止並儲存' : '開始記錄'),
           ),
         ),
       ),

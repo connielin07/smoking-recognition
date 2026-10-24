@@ -29,12 +29,26 @@ try{
  $stored=queryOne($db,'SELECT annotation,context FROM recordings WHERE id=?',[$id]);check(json_decode($stored['annotation'],true)['participant_id']==='P000001','assigned research ID prefilled');check(json_decode($stored['context'],true)['participant_id']==='P000001','client research ID cannot override account');
  $other=$u;$other['id']=123;rejects(function()use($db,$dir,$other,$ctx){saveUpload($db,$dir,$dir.'/input.csv',$other,$ctx);},'cross-account upload');
  file_put_contents($dir.'/input.csv',str_replace(',1,2,3,4,5,6',',9,2,3,4,5,6',$raw));rejects(function()use($db,$dir,$u,$ctx){saveUpload($db,$dir,$dir.'/input.csv',$u,$ctx);},'different raw rejected');check(file_get_contents($dir.'/raw/'.$id.'.csv')===$raw,'RAW preserved');
+ $binaryID='00000000-0000-0000-0000-000000000003';$binary='SMKRAW03'.$binaryID;
+ foreach([[0,1000,10,1,2,3,4,5,6],[1,1001,11,2,3,4,5,6,7]] as $v){$binary.=pack('V2',$v[0],0);foreach(array_slice($v,1) as $x)$binary.=pack('e',$x);}
+ file_put_contents($dir.'/input.bin',$binary);
+ check(saveUpload($db,$dir,$dir.'/input.bin',$u,$ctx)['duplicate']===false,'binary upload');
+ check(saveUpload($db,$dir,$dir.'/input.bin',$u,$ctx)['duplicate']===true,'binary duplicate');
+ check(rawPath($dir,$binaryID)===$dir.'/raw/'.$binaryID.'.bin'&&file_get_contents(rawPath($dir,$binaryID))===$binary,'binary stored unchanged');
+ rejects(function()use($db,$dir,$other,$ctx){saveUpload($db,$dir,$dir.'/input.bin',$other,$ctx);},'binary cross-account upload');
+ $changed=$binary;$changed[68]=chr(ord($changed[68])^1);file_put_contents($dir.'/input.bin',$changed);
+ rejects(function()use($db,$dir,$u,$ctx){saveUpload($db,$dir,$dir.'/input.bin',$u,$ctx);},'binary conflicting bytes');
+ check(file_get_contents(rawPath($dir,$binaryID))===$binary,'binary conflict preserved original');
  $simID='00000000-0000-0000-0000-000000000002';file_put_contents($dir.'/input.csv',str_replace($id,$simID,$raw));
  $simContext=array_merge($ctx,['source'=>'simulation']);
  check(saveUpload($db,$dir,$dir.'/input.csv',$u,$simContext)['duplicate']===false,'real sensor RAW from simulated activity uploads');
  $sim=queryOne($db,'SELECT account_id,source FROM recordings WHERE id=?',[$simID]);
  check((string)$sim['account_id']===(string)$u['id'] && $sim['source']==='simulation','simulated source and owner retained');
  $interval=['collection_id'=>$id,'start'=>1000.1,'end'=>1000.9,'activity'=>'smoking','source'=>'researcher_signal','notes'=>'中文'];rejects(function()use($db,$u,$interval){saveInterval($db,$u,$interval);},'researcher role');$u['role']='admin';$r=saveInterval($db,$u,$interval);check($r['version']===1,'interval saved');
+ foreach(['phone_call','eating_with_hands','drinking_from_mug','eating_with_chopsticks','drinking_from_bottle','eating_with_spoon','adjusting_glasses'] as $activity){
+  $saved=saveInterval($db,$u,array_merge($interval,['activity'=>$activity]));
+  check(queryOne($db,'SELECT activity FROM intervals WHERE id=?',[$saved['id']])['activity']===$activity,'protocol interval activity persisted');
+ }
  rejects(function()use($db,$u,$interval){saveInterval($db,$u,array_merge($interval,['start'=>999]));},'outside interval');rejects(function()use($db,$u,$interval,$r){saveInterval($db,$u,array_merge($interval,['id'=>$r['id'],'version'=>0]));},'version conflict');
  $u['role']='user';
  rejects(function()use($db,$u){adminAccounts($db,$u);},'ordinary user cannot list accounts');
@@ -51,5 +65,16 @@ try{
  rejects(function()use($db,$admin){setAccountRole($db,$admin,['id'=>1,'role'=>'user','expected_role'=>'admin']);},'self demotion blocked');
  setAccountRole($db,$admin,['id'=>2,'role'=>'user','expected_role'=>'admin']);check(queryOne($db,'SELECT * FROM users WHERE id=?',[2])['role']==='user','admin revoked');
  check(isset(authOperation($db,$config,'login',['email'=>'one@example.test','password'=>'New-test-password-456'],null,true)['token']),'admin portal login');
+ $before=queryOne($db,'SELECT * FROM recordings WHERE id=?',[$binaryID]);$hash=hash_file('sha256',rawPath($dir,$binaryID));
+ rejects(function()use($db,$u,$binaryID){deleteRecording($db,$u,$binaryID,0);},'ordinary user cannot delete');
+ rejects(function()use($db,$admin,$binaryID){deleteRecording($db,$admin,$binaryID,99);},'stale delete rejected');
+ check(deleteRecording($db,$admin,$binaryID,(int)$before['version'])['ok']===true,'admin delete');
+ $deleted=queryOne($db,'SELECT * FROM recordings WHERE id=?',[$binaryID]);
+ check($deleted['deleted_at']!==null&&(int)$deleted['deleted_by']===(int)$admin['id'],'delete actor and time retained');
+ check($deleted['summary']===$before['summary']&&$deleted['annotation']===$before['annotation']&&$deleted['context']===$before['context'],'delete preserves metadata');
+ check(hash_file('sha256',rawPath($dir,$binaryID))===$hash,'delete preserves RAW');
+ check(!queryOne($db,'SELECT * FROM recordings WHERE id=? AND deleted_at IS NULL',[$binaryID]),'deleted record hidden');
+ file_put_contents($dir.'/input.bin',$binary);
+ rejects(function()use($db,$dir,$u,$ctx){saveUpload($db,$dir,$dir.'/input.bin',$u,$ctx);},'reupload cannot undo deletion');
  echo "Account tests passed: verification, reset, token revocation, email failure, rate limits, ownership, deduplication, interval roles and conflicts.\n";
 }finally{unset($db);foreach(glob($dir.'/raw/*')as $f)unlink($f);rmdir($dir.'/raw');foreach(glob($dir.'/*')as $f)unlink($f);rmdir($dir);}

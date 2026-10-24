@@ -2,6 +2,8 @@
 
 Flutter iPhone app, SwiftUI Watch companion and PHP / SQLite account and research website at https://service.cocotoget.com/.
 
+Documentation: [current guides and historical validation reports](docs/README.md).
+
 ## User workflow
 
 1. Install Runner and SmokingWatch with your signing team, then open the Watch app and allow motion access.
@@ -17,9 +19,8 @@ Requires iOS 15+ and watchOS 10+. Real sampling, WatchConnectivity and backgroun
 
 ## Data contract
 
-Target rate is **20 Hz**, with up to 20 samples per live message (roughly one
-second). Actual cadence depends on the hardware and OS. No rate guarantee is
-inferred from the configured interval. CSV columns:
+Default target rate is **20 Hz**; the Watch rate menu offers **20/30/50/60 Hz**. Live batches contain roughly one second of samples. Actual cadence depends on the hardware and OS. No rate guarantee is
+inferred from the configured interval. See [rate selection and limitations](docs/sampling-rates.md). Exported/legacy CSV columns:
 
 ```
 session_id,sequence,timestamp_unix_s,watch_uptime_s,ax_m_s2,ay_m_s2,az_m_s2,gx_deg_s,gy_deg_s,gz_deg_s
@@ -33,33 +34,32 @@ left/right wrist or orientation correction is applied. Unix timestamps use an
 initial wall-clock/uptime anchor; monotonic Watch uptime and zero-based sequence
 numbers are retained for timing and loss analysis.
 
-The Watch writes every sample to a local CSV before sending a live preview.
+The Watch writes every sample to a local binary file before sending a live preview. CSV is generated on export; existing CSV recordings remain supported. See [binary format and rollout](docs/binary-recordings.md).
 Live messages can be missed; the screen counts sequence gaps and drops duplicate
-preview samples. After stop, the complete CSV is queued using `transferFile`.
+preview samples. RAW rotates every 30 minutes while foreground recording continues; closed chunks and the final binary file are queued using `transferFile`.
 The iPhone copies received files into its Documents/WatchRecordings directory
 before the WatchConnectivity callback returns. Repeated deliveries of the same
-UUID filename do not create duplicate recordings. Watch files remain pending
-until transport completes, then move to a local `Sent` backup directory.
-Account-owned files are uploaded automatically through background URLSession; backup deletion is not configured. OS transport success
-is not an application-level acknowledgement of iPhone storage success; monitor
-storage errors and preserve the Watch backup if a transfer fails to appear.
+UUID filename do not create duplicate recordings. Watch files remain pending until the iPhone validates and durably stores matching bytes, then acknowledges chunk ID, SHA-256 and size. Only that receipt releases Watch files.
+Account-owned files are uploaded automatically through background URLSession; phone backups remain local. Transport completion alone never releases pending files. Offline pending RAW is capped at 256 MiB with a 32 MiB free-space reserve; hitting limits stops collection and retains collected samples.
 
 ## Research website and export
 
 The website uses email/password accounts, server-assigned research numbers and researcher roles. Ordinary users can only read/upload their own recordings; researcher annotation and version history are separate from user reports.
 
-RAW schema is unchanged. Website ZIP exports RAW, session CSV and annotations CSV. Companion schema v2 retains existing columns and adds collection/mode/source and interval type. Cross-file intervals are clipped per chunk and related by collection ID. Empty counts stay unknown; simulated data stays explicitly simulated.
+The exported ten-column RAW CSV schema is unchanged. Website ZIP exports derived RAW CSV, session CSV and annotations CSV. Companion schema v2 retains existing columns and adds collection/mode/source and interval type. Cross-file intervals are clipped per chunk and related by collection ID. Empty counts stay unknown; simulated data stays explicitly simulated.
 
 Metadata is saved atomically as JSON under Documents/WatchRecordings/Research. Native RAW summaries stream off the UI thread. Repeated same-ID uploads are idempotent; conflicting content is rejected. Existing Watch recordings never acquire the currently logged-in identity without explicit confirmation.
 
-See [website setup](research-web/README.md) and [background validation](docs/background-validation.md).
+See [website setup](research-web/README.md), [background validation](docs/background-validation.md), [sensor/chunk contract](docs/sensor-contract.md), [experiment protocol](docs/experiment-protocol.md), and [offline quality/preparation tools](research/README.md), and [physical test execution](docs/physical-test-runbook.md). No model training is included.
 
 ## Session scope and recognition
 
 Collection is **foreground only**. Leaving the Watch screen stops and saves the
-session. No workout session, HealthKit entitlement, or continuous background
-recording is enabled. If the phone cannot send stop, the iPhone displays an error;
-stop on the Watch. If the Watch app is terminated abruptly, its written CSV is
+session. Normal builds do not use a workout session or HealthKit entitlement. The separate
+research build uses an authorized walking workout for controlled trials; see
+[background validation](docs/background-validation.md). This does not enable the
+production background gate or establish all-day recording. If the phone cannot send stop, the iPhone displays an error;
+stop on the Watch. If the Watch app is terminated abruptly, its written RAW is
 recovered as a pending transfer on the next launch.
 
 Real Watch screens display sensor data without smoking predictions. The old
@@ -91,7 +91,10 @@ Apple API references: [Core Motion](https://developer.apple.com/documentation/co
 flutter analyze
 flutter test
 ./tool/test_native_research.sh
-flutter build ios --simulator
+./tool/test_chunk_transport.sh
+xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner \
+  -configuration Debug -sdk iphonesimulator \
+  -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 xcodebuild -project ios/Runner.xcodeproj -scheme SmokingWatch \
   -sdk watchsimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build
 ```
@@ -100,10 +103,10 @@ Physical-device acceptance: record a labeled simulated-straw trial and a drinkin
 trial, confirm their quality, restart the phone app, and verify retained metadata
 and matching session IDs across all three exported CSVs. For sensor acceptance,
 record wrist motion for 30 seconds; confirm both
-sets of axes update; stop; wait for a CSV; export and check monotonic sequence,
+sets of axes update; stop; wait for the complete RAW file; export CSV and check monotonic sequence,
 positive timestamp deltas near 0.05 seconds, approximately 600 rows, acceleration
 near gravity when stationary, and rotation near zero when stationary. Repeat
-with the phone disconnected, stop on Watch, reconnect and verify complete CSV
+with the phone disconnected, stop on Watch, reconnect and verify complete RAW
 receipt. Also check Motion denial, leaving the Watch screen, phone app relaunch,
 and interrupting an active Watch recording.
 

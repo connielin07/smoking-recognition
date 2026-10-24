@@ -96,7 +96,7 @@ void main() {
       expect(find.text('已收到 2 筆 · 即時缺少 1 筆'), findsOneWidget);
       expect(find.text('X: 10.000   Y: 20.000   Z: 30.000'), findsOneWidget);
       expect(find.textContaining('未提供吸菸判定'), findsOneWidget);
-      await tester.tap(find.text('停止並儲存 CSV'));
+      await tester.tap(find.text('停止並儲存'));
       await tester.pump();
       expect(find.text('開始記錄'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
@@ -113,10 +113,10 @@ void main() {
       MaterialApp(home: WatchLiveScreen(gateway: gateway)),
     );
     await tester.pump();
-    await tester.tap(find.text('停止並儲存 CSV'));
+    await tester.tap(find.text('停止並儲存'));
     await tester.pump();
     expect(find.textContaining('Stop failed'), findsOneWidget);
-    expect(find.text('停止並儲存 CSV'), findsOneWidget);
+    expect(find.text('停止並儲存'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await gateway.controller.close();
   });

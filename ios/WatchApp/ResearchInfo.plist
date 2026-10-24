@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleDisplayName</key><string>腕部動作記錄</string>
+<key>ResearchChunkSeconds</key><string>$(RESEARCH_CHUNK_SECONDS)</string>
+<key>ResearchRevision</key><string>$(RESEARCH_REVISION)</string>
+<key>WKApplication</key><true/>
+<key>WKCompanionAppBundleIdentifier</key><string>com.connielin07.smokingRecognition.watchkitapp</string>
+<key>NSMotionUsageDescription</key><string>記錄手腕加速度與旋轉速度，供動作研究與資料分析。</string>
+<key>WKBackgroundModes</key><array><string>workout-processing</string></array>
+<key>NSHealthShareUsageDescription</key><string>授權真實步行試驗的運動工作階段，讓手腕感測器在背景持續記錄。</string>
+<key>NSHealthUpdateUsageDescription</key><string>啟動真實步行試驗的運動工作階段；不儲存運動紀錄到健康 App。</string>
+</dict></plist>

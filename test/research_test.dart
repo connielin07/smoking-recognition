@@ -289,7 +289,7 @@ void main() {
       WatchLiveScreen(gateway: gateway, researchDraft: completed),
     );
     expect(find.textContaining('RAW 仍由手錶保存'), findsOneWidget);
-    expect(find.text('停止並儲存 CSV'), findsOneWidget);
+    expect(find.text('停止並儲存'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
   testWidgets(
@@ -379,7 +379,7 @@ void main() {
     expect(gateway.starts, 1);
     expect(gateway.records.single.id, sessionId);
     expect(gateway.records.single.participantId, 'P001');
-    await tester.tap(find.text('停止並儲存 CSV'));
+    await tester.tap(find.text('停止並儲存'));
     await tester.pumpAndSettle();
     expect(find.text('確認研究標注'), findsOneWidget);
     expect(find.text('等待檔案 · 可先保存標注'), findsOneWidget);

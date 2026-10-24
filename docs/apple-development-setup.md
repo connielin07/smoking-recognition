@@ -10,9 +10,10 @@ CocoaPods 1.17.0 is installed in the user Ruby gem directory. macOS's bundled
 Ruby 2.6 required compatible dependency versions: ffi 1.17.4 built from source,
 zeitwerk 2.6.18, i18n 1.14.8, and activesupport 6.1.7.10. `pod --version` passes.
 Flutter's iOS artifacts are cached. Xcode 27.0 is installed, with iOS 27 and
-watchOS 27 SDKs and simulator runtimes. Analysis and all 31 Flutter tests
-passed during account and motion-capture development. iPhone and Watch simulator builds
-also passed; physical sensor capture and CSV delivery still need validation.
+watchOS 27 SDKs and simulator runtimes. These versions describe this development Mac, not a requirement to install the newest SDK.
+Use `flutter --version`, `xcodebuild -version`, and `xcodebuild -showsdks` to inspect
+your environment. See the [documentation index](README.md) for current test guidance,
+measured historical trials, and remaining binary-flow acceptance.
 
 ## Xcode installation reference
 
@@ -23,10 +24,9 @@ Sign in with an Apple Account; a paid Developer Program membership is not
 required to download Xcode. For the website download, open the `.xip` file,
 then move the extracted `Xcode.app` into `/Applications`.
 
-Apple lists Xcode 27 as compatible with macOS 27 and with iOS 26 and watchOS
-26 devices. Xcode 26.6 is listed for macOS 26.x and bundles iOS 26.5 and
-watchOS 26.5 SDKs; the Xcode version does not name the device OS version.
-See [Apple's compatibility table](https://developer.apple.com/xcode/system-requirements).
+Select an Xcode version compatible with your Mac and device OS using
+[Apple's compatibility table](https://developer.apple.com/xcode/system-requirements).
+SDK version and installed device OS version need not be identical.
 
 Open Xcode, review and accept its license, and complete first-launch component
 installation. Then run in Terminal (the first command requires your Mac password):
@@ -63,9 +63,15 @@ From this repository:
 flutter pub get
 flutter analyze
 flutter test
-flutter build ios --simulator
+xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner \
+  -configuration Debug -sdk iphonesimulator \
+  -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 open ios/Runner.xcworkspace
 ```
+
+The generic Xcode command builds without selecting or booting a simulator.
+If using `flutter build ios --simulator --debug` instead, this companion-app
+project requires `-d IPHONE_SIMULATOR_ID`; inspect `flutter devices` first.
 
 For a physical iPhone, connect and trust the Mac, enable Developer Mode on the
 device, and select your development team under Runner > Signing & Capabilities
@@ -76,7 +82,8 @@ with the device identifier.
 
 The repository includes the native SwiftUI **SmokingWatch** target, embedded
 in Runner. It records accelerometer and gyroscope data and uses
-WatchConnectivity to send live samples and completed CSV files to the iPhone.
+WatchConnectivity to send live samples and completed binary RAW files to the iPhone.
+CSV is generated when exporting; older CSV transfers remain readable.
 Flutter receives the data through native platform channels. Select the same
 signing team for Runner and SmokingWatch, then run Runner on the physical
 iPhone and SmokingWatch on its paired Watch. See the [README](../README.md)

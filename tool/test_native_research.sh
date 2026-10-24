@@ -9,5 +9,5 @@ import sys
 source = Path(sys.argv[1]).read_text()
 Path(sys.argv[2]).write_text('import Foundation\n' + source[source.index('// Foundation-only storage'):])
 PY
-xcrun swiftc "$research_tmp/ResearchStorage.swift" "$project_root/test/native_research_storage_test.swift" -o "$research_tmp/tests"
+xcrun swiftc "$research_tmp/ResearchStorage.swift" "$project_root/ios/Shared/ChunkTransport.swift" "$project_root/ios/Shared/ResearchDiagnostics.swift" "$project_root/test/native_research_storage_test.swift" -o "$research_tmp/tests"
 "$research_tmp/tests"

@@ -7,9 +7,11 @@ import Network
 final class WatchMotionBridge: NSObject, WCSessionDelegate, FlutterStreamHandler {
     static let shared = WatchMotionBridge()
     private var sink: FlutterEventSink?
-    private var activationWaiters: [FlutterResult] = []
     private var methodChannel: FlutterMethodChannel?
     private var eventChannel: FlutterEventChannel?
+    #if RESEARCH_DIAGNOSTICS
+    private var resourceTimer: Timer?
+    #endif
     private let storageQueue = DispatchQueue(label: "smoking.research.storage", qos: .utility)
     private lazy var research = ResearchStorage(directory: directory)
     private let directory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -21,6 +23,17 @@ final class WatchMotionBridge: NSObject, WCSessionDelegate, FlutterStreamHandler
         WCSession.default.activate()
         ResearchSync.shared.onChange = { [weak self] in self?.emit(["type": "upload"]) }
         ResearchSync.shared.activate()
+        #if RESEARCH_DIAGNOSTICS
+        UIDevice.current.isBatteryMonitoringEnabled = true
+        if resourceTimer == nil {
+            resourceTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { _ in
+                var fields = ResearchTrace.resources(at: self.directory.path)
+                fields["battery"] = UIDevice.current.batteryLevel
+                fields["collection_id"] = WCSession.default.receivedApplicationContext["sessionID"]
+                try? ResearchTrace.record("resources", fields: fields)
+            }
+        }
+        #endif
     }
 
     func register(messenger: FlutterBinaryMessenger) {
@@ -40,7 +53,11 @@ final class WatchMotionBridge: NSObject, WCSessionDelegate, FlutterStreamHandler
 
     private func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
         switch call.method {
-        case "accountState": result(ResearchSync.shared.state())
+        case "accountState":
+            DispatchQueue.global(qos: .userInitiated).async {
+                let state = ResearchSync.shared.state()
+                DispatchQueue.main.async { result(state) }
+            }
         case "accountRequest":
             guard let a = call.arguments as? [String: Any], let op = a["op"] as? String else { result(FlutterError(code: "account", message: "帳號格式錯誤", details: nil)); return }
             ResearchSync.shared.request(op: op, body: a["body"] as? [String: Any]) { reply in
@@ -55,8 +72,8 @@ final class WatchMotionBridge: NSObject, WCSessionDelegate, FlutterStreamHandler
         case "retryUploads": ResearchSync.shared.retry(); result(nil)
         case "status":
             guard WCSession.isSupported() else { result(state()); return }
-            if WCSession.default.activationState == .activated { result(state()) }
-            else { activationWaiters.append(result); activate() }
+            // Connection progress must not delay local account/history or the first screen.
+            result(state())
         case "stop":
             guard WCSession.isSupported(), WCSession.default.activationState == .activated,
                   WCSession.default.isPaired, WCSession.default.isWatchAppInstalled else {
@@ -91,11 +108,22 @@ final class WatchMotionBridge: NSObject, WCSessionDelegate, FlutterStreamHandler
                 DispatchQueue.main.async {
                     if let error = reply["error"] as? String {
                         result(FlutterError(code: "watch_sensor", message: error, details: nil))
-                    } else { result(reply) }
+                    } else if reply["recording"] as? Bool == true { result(reply) }
+                    else { result(FlutterError(code: "watch_start", message: "手錶尚未開始記錄。", details: nil)) }
                 }
             }, errorHandler: { error in
                 DispatchQueue.main.async { result(FlutterError(code: "watch_command", message: error.localizedDescription, details: nil)) }
             })
+        case "shareCollection":
+            guard let id = call.arguments as? String else { result(FlutterError(code: "export", message: "缺少錄製編號", details: nil)); return }
+            storageQueue.async {
+                do {
+                    guard let record = try ResearchSync.shared.records().first(where: { $0["session_id"] as? String == id }) else { throw NSError(domain: "Export", code: 1, userInfo: [NSLocalizedDescriptionKey: "錄製不屬於目前帳號"]) }
+                    let col = record["collection_id"] as? String ?? id
+                    let urls = try self.research.exportCollection(id: col)
+                    DispatchQueue.main.async { self.presentShare(urls, result: result) }
+                } catch { DispatchQueue.main.async { result(FlutterError(code: "export", message: error.localizedDescription, details: nil)) } }
+            }
         case "researchSessions":
             storageQueue.async {
                 do {
@@ -128,7 +156,7 @@ final class WatchMotionBridge: NSObject, WCSessionDelegate, FlutterStreamHandler
             do {
                 try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
                 let urls = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey])
-                let files = try urls.filter { $0.pathExtension == "csv" }.map { url -> [String: Any] in
+                let files = try urls.filter { ["csv", "bin"].contains($0.pathExtension) }.map { url -> [String: Any] in
                     let values = try url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey])
                     return ["name": url.lastPathComponent, "bytes": values.fileSize ?? 0,
                             "modified": values.contentModificationDate?.timeIntervalSince1970 ?? 0]
@@ -137,10 +165,15 @@ final class WatchMotionBridge: NSObject, WCSessionDelegate, FlutterStreamHandler
             } catch { result(FlutterError(code: "storage", message: error.localizedDescription, details: nil)) }
         case "share":
             guard let name = call.arguments as? String, name == URL(fileURLWithPath: name).lastPathComponent,
-                  name.hasSuffix(".csv"), FileManager.default.fileExists(atPath: directory.appendingPathComponent(name).path) else {
+                  ["csv", "bin"].contains(URL(fileURLWithPath: name).pathExtension), FileManager.default.fileExists(atPath: directory.appendingPathComponent(name).path) else {
                 result(FlutterError(code: "export", message: "找不到已接收的檔案。", details: nil)); return
             }
-            presentShare([directory.appendingPathComponent(name)], result: result)
+            storageQueue.async {
+                do {
+                    let csv = try self.research.csvURL(self.directory.appendingPathComponent(name))
+                    DispatchQueue.main.async { self.presentShare([csv], result: result) }
+                } catch { DispatchQueue.main.async { result(FlutterError(code: "export", message: error.localizedDescription, details: nil)) } }
+            }
         default: result(FlutterMethodNotImplemented)
         }
     }
@@ -167,11 +200,7 @@ final class WatchMotionBridge: NSObject, WCSessionDelegate, FlutterStreamHandler
     private func emit(_ event: [String: Any]) { DispatchQueue.main.async { self.sink?(event) } }
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
         DispatchQueue.main.async {
-            for result in self.activationWaiters {
-                if let error { result(FlutterError(code: "activation", message: error.localizedDescription, details: nil)) }
-                else { result(self.state()) }
-            }
-            self.activationWaiters.removeAll()
+            if let error { self.sink?(["type": "error", "message": error.localizedDescription]) }
             self.sink?(["type": "status", "state": self.state()])
         }
     }
@@ -185,27 +214,55 @@ final class WatchMotionBridge: NSObject, WCSessionDelegate, FlutterStreamHandler
         emit(["type": "watchState", "state": applicationContext])
     }
     func session(_ session: WCSession, didReceive file: WCSessionFile) {
-        guard file.metadata?["type"] as? String == "motionCSV" else { return }
-        // Copy before returning: WatchConnectivity removes its temporary file afterwards.
+        #if RESEARCH_DIAGNOSTICS
+        if file.metadata?["type"] as? String == "researchTrace" {
+            do {
+                let name = file.fileURL.lastPathComponent
+                guard name.hasPrefix("watch-trace-"), name.hasSuffix(".jsonl") else { return }
+                let target = self.directory.appendingPathComponent("WatchDiagnostics")
+                try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
+                try FileManager.default.copyItem(at: file.fileURL, to: target.appendingPathComponent(name))
+                emit(["type": "diagnostics", "name": name])
+            } catch { emit(["type": "error", "message": "診斷收件失敗：\(error.localizedDescription)"]) }
+            return
+        }
+        #endif
+        guard ["motionCSV", "motionBinary"].contains(file.metadata?["type"] as? String ?? "") else { return }
+        // WC removes its temporary file after this callback: finish durable receipt synchronously.
         do {
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            let stem = file.fileURL.deletingPathExtension().lastPathComponent
-            guard let id = UUID(uuidString: stem) else { return }
-            let name = id.uuidString + ".csv"
-            let destination = directory.appendingPathComponent(name)
-            if !FileManager.default.fileExists(atPath: destination.path) {
-                try FileManager.default.copyItem(at: file.fileURL, to: destination)
+            #if RESEARCH_DIAGNOSTICS
+            if ResearchFaults.consume("--research-fail-next-storage") {
+                try ResearchTrace.record("injected_storage_failure", fields: (file.metadata ?? [:]).merging(["injected": true]) { _, new in new }, durable: true)
+                throw NSError(domain: "ResearchFault", code: 1, userInfo: [NSLocalizedDescriptionKey: "研究試驗：模擬儲存失敗，未送出 receipt"])
             }
-            let storage = ResearchStorage(directory: directory)
-            if var record = try storage.records().first(where: { $0["session_id"] as? String == id.uuidString }) {
-                if let reason = file.metadata?["stop_reason"] as? String { record["stop_reason"] = reason }
-                if let diagnostics = file.metadata?["diagnostics"] { record["diagnostics"] = diagnostics }
-                try storage.save(record)
+            #endif
+            let receipt = try storageQueue.sync {
+                try self.research.receive(url: file.fileURL, metadata: file.metadata ?? [:])
+            }
+            #if RESEARCH_DIAGNOSTICS
+            try ResearchTrace.record("receipt_durable", fields: receipt, durable: true)
+            if ResearchFaults.consume("--research-duplicate-next-delivery") {
+                let duplicate = try storageQueue.sync { try self.research.receive(url: file.fileURL, metadata: file.metadata ?? [:]) }
+                guard ChunkIntegrity.matches(receipt, duplicate) else { throw NSError(domain: "ResearchFault", code: 2) }
+                try ResearchTrace.record("injected_duplicate_delivery", fields: receipt.merging(["injected": true]) { _, new in new }, durable: true)
+            }
+            let suppressReceipt = ResearchFaults.consume("--research-drop-next-receipt")
+            if suppressReceipt { try ResearchTrace.record("injected_receipt_drop", fields: receipt.merging(["injected": true]) { _, new in new }, durable: true) }
+            #else
+            let suppressReceipt = false
+            #endif
+            DispatchQueue.main.async {
+                let session = WCSession.default
+                if !suppressReceipt && !session.outstandingUserInfoTransfers.contains(where: {
+                    $0.userInfo["command"] as? String == "chunk_receipt" &&
+                    $0.userInfo["session_id"] as? String == receipt["session_id"] as? String &&
+                    ChunkIntegrity.matches($0.userInfo, receipt)
+                }) { session.transferUserInfo(receipt) }
             }
             ResearchSync.shared.schedule()
-            emit(["type": "file", "name": name])
+            emit(["type": "file", "name": file.fileURL.lastPathComponent])
         } catch {
-            emit(["type": "error", "message": "CSV 儲存失敗：\(error.localizedDescription)"])
+            emit(["type": "error", "message": "原始資料儲存失敗：\(error.localizedDescription)"])
         }
     }
 }
@@ -219,6 +276,22 @@ final class ResearchSync: NSObject, URLSessionDataDelegate {
     private var online = false, wifi = false
     private var responses: [Int: Data] = [:]
     private var inflight = Set<String>()
+    private var binarySupported = false
+    private var capabilityCheckInFlight = false
+    private var capabilityCheckedAt = Date.distantPast
+    private func checkBinarySupport() {
+        guard !binarySupported, !capabilityCheckInFlight, Date().timeIntervalSince(capabilityCheckedAt) > 60 else { return }
+        capabilityCheckInFlight = true; capabilityCheckedAt = Date()
+        request(op: "status", body: nil) { result in
+            self.queue.async {
+                self.capabilityCheckInFlight = false
+                if case .success(let response) = result {
+                    self.binarySupported = (response["raw_formats"] as? [String])?.contains("SMKRAW03") == true
+                    if self.binarySupported { self.scan() }
+                }
+            }
+        }
+    }
     var backgroundCompletion: (() -> Void)?
     var onChange: (() -> Void)?
     private let directory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("WatchRecordings", isDirectory: true)
@@ -252,7 +325,7 @@ final class ResearchSync: NSObject, URLSessionDataDelegate {
         monitor.start(queue: queue)
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: nil) { [weak self] _ in self?.schedule() }
     }
-    func activate() { _ = uploads; schedule() }
+    func activate() { queue.async { _ = self.uploads; self.scan() } }
     func schedule() { queue.async { self.scan() } }
     func state() -> [String: Any] {
         var result: [String: Any] = ["cellular": cellular, "background_enabled": false]
@@ -267,6 +340,7 @@ final class ResearchSync: NSObject, URLSessionDataDelegate {
             for r in cached { guard let id = r["id"] as? String, String(describing: r["account_id"] ?? "") == owner else { continue }
                 var item = r["summary"] as? [String: Any] ?? [:]
                 item["session_id"] = id; item["account_id"] = owner; item["record_source"] = r["source"]
+                item["collection_id"] = r["collection_id"] ?? id
                 item["server_annotation"] = r["annotation"]; item["upload_state"] = "uploaded"; merged[id] = item
             }
         }
@@ -299,7 +373,8 @@ final class ResearchSync: NSObject, URLSessionDataDelegate {
         if claim && owner == nil { throw failure("登入憑證無效，請重新登入後再確認歸屬") }
         if let previous = old?["account_id"] as? String, previous != owner { throw failure("此錄製屬於其他帳號") }
         if old != nil && old?["account_id"] == nil && !claim { throw failure("既有錄製需要確認歸屬，未套用新設定") }
-        var value = record
+        var value = old ?? [:]
+        value.merge(record) { _, new in new }
         for key in ["file_name", "file_error", "storage_error", "upload_state", "upload_error", "sample_count", "sampling_hz", "start_unix_s", "end_unix_s"] { value.removeValue(forKey: key) }
         value["session_id"] = id
         if let owner { value["account_id"] = owner; value["participant_id"] = user?["participant_id"] }
@@ -307,7 +382,9 @@ final class ResearchSync: NSObject, URLSessionDataDelegate {
         value["collection_id"] = value["collection_id"] ?? id
         value["collection_mode"] = "manual"
         if claim && value["record_source"] == nil { value["record_source"] = value["activity"] as? String == "simulated_straw" ? "simulation" : "unknown" }
-        try storage.save(value); schedule()
+        try storage.save(value)
+        try storage.propagateCollectionProfile(value)
+        schedule()
     }
     private func failure(_ message: String) -> NSError { NSError(domain: "ResearchAccount", code: 1, userInfo: [NSLocalizedDescriptionKey: message]) }
     private var revocationQuery: [String: Any] {
@@ -423,6 +500,8 @@ final class ResearchSync: NSObject, URLSessionDataDelegate {
                     guard !active.contains(key), old["state"] as? String != "uploaded", old["state"] as? String != "error",
                           (old["next"] as? Double ?? 0) <= Date().timeIntervalSince1970 else { continue }
                     do {
+                        // Older servers cannot parse binary. Keep original bytes locally until the server upgrade.
+                        if name.hasSuffix(".bin"), !self.binarySupported { self.checkBinarySupport(); continue }
                         let raw = self.directory.appendingPathComponent(name)
                         let spool = self.directory.appendingPathComponent("Uploads", isDirectory: true)
                         try FileManager.default.createDirectory(at: spool, withIntermediateDirectories: true)
@@ -430,13 +509,15 @@ final class ResearchSync: NSObject, URLSessionDataDelegate {
                         let boundary = "Research-" + UUID().uuidString
                         var context: [String: Any] = ["mode": "manual", "source": r["record_source"] ?? "unknown", "collection_id": r["collection_id"] ?? id,
                             "dominant_hand": r["dominant_hand"] ?? "", "wearing_wrist": r["wearing_wrist"] ?? "", "start_reason": r["start_reason"] ?? "unknown", "stop_reason": r["stop_reason"] ?? "unknown"]
-                        if let diagnostics = r["diagnostics"] { context["diagnostics"] = diagnostics }
+                        for key in ["diagnostics", "chunk_index", "chunk_seconds", "app_version", "requested_hz", "sensor_requested_hz", "sampling_method", "watch_model", "watch_os", "software_revision", "sensor_source", "acceleration_unit", "angular_velocity_unit", "coordinate_frame", "trial_id", "trial_condition", "planned_duration_s", "sha256", "bytes", "received_unix_s"] {
+                            if let value = r[key] { context[key] = value }
+                        }
                         context["coverage"] = ["start": r["start_unix_s"] ?? 0, "end": r["end_unix_s"] ?? 0, "sequence_gaps": r["sequence_gaps"] ?? 0]
                         let json = try JSONSerialization.data(withJSONObject: context)
                         try Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"context\"\r\n\r\n".utf8).write(to: bodyURL)
                         let output = try FileHandle(forWritingTo: bodyURL); defer { try? output.close() }
                         try output.seekToEnd(); try output.write(contentsOf: json)
-                        try output.write(contentsOf: Data("\r\n--\(boundary)\r\nContent-Disposition: form-data; name=\"raw\"; filename=\"\(id).csv\"\r\nContent-Type: text/csv\r\n\r\n".utf8))
+                        try output.write(contentsOf: Data("\r\n--\(boundary)\r\nContent-Disposition: form-data; name=\"raw\"; filename=\"\(raw.lastPathComponent)\"\r\nContent-Type: application/octet-stream\r\n\r\n".utf8))
                         let input = try FileHandle(forReadingFrom: raw); defer { try? input.close() }
                         while let data = try input.read(upToCount: 65536), !data.isEmpty { try output.write(contentsOf: data) }
                         try output.write(contentsOf: Data("\r\n--\(boundary)--\r\n".utf8)); try output.synchronize()
@@ -460,7 +541,11 @@ final class ResearchSync: NSObject, URLSessionDataDelegate {
             let data = self.responses.removeValue(forKey: task.taskIdentifier)
             let reply = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
             var jobs = self.jobs, value = jobs[id] ?? [:]
-            if error == nil && (200..<300).contains(status) && reply?["id"] as? String == id { value["state"] = "uploaded"; value.removeValue(forKey: "error") }
+            if error == nil && (200..<300).contains(status) && reply?["id"] as? String == id {
+                #if RESEARCH_DIAGNOSTICS
+                try? ResearchTrace.record("server_uploaded", fields: ["session_id": id], durable: true)
+                #endif
+                value["state"] = "uploaded"; value.removeValue(forKey: "error") }
             else if status == 401 {
                 value["state"] = "needs_login"
                 let currentOwner = ResearchAccountIdentity.id((self.credentials()?["user"] as? [String: Any])?["id"])
@@ -511,10 +596,73 @@ final class ResearchStorage {
         guard let rawID = record["session_id"] as? String else { throw failure("缺少錄製編號。") }
         let id = try validID(rawID)
         try FileManager.default.createDirectory(at: metadataDirectory, withIntermediateDirectories: true)
-        var canonical = record
+        // Annotation updates must retain immutable sensor/ownership context.
+        var canonical: [String: Any] = [:]
+        if let previous = try? Data(contentsOf: metadataDirectory.appendingPathComponent(id + ".json")),
+           let value = try? JSONSerialization.jsonObject(with: previous) as? [String: Any] { canonical = value }
+        canonical.merge(record) { _, new in new }
         canonical["session_id"] = id
+        // File availability and summaries are derived from current RAW, never trusted from JSON.
+        for key in ["file_name", "file_error", "storage_error", "sample_count", "sampling_hz", "start_unix_s", "end_unix_s", "file_modified_unix_s", "upload_state", "upload_error"] { canonical.removeValue(forKey: key) }
         let data = try JSONSerialization.data(withJSONObject: canonical, options: [.sortedKeys])
         try data.write(to: metadataDirectory.appendingPathComponent(id + ".json"), options: .atomic)
+    }
+    /// Integrity validation, durable file storage and metadata all precede acknowledgement.
+    func receive(url source: URL, metadata: [String: Any]) throws -> [String: Any] {
+        let id = try validID(source.deletingPathExtension().lastPathComponent)
+        let col = try validID(metadata["collection_id"] as? String ?? id)
+        if let claimed = metadata["session_id"] as? String, try validID(claimed) != id { throw failure("區塊編號不符") }
+        let fingerprint = try ChunkIntegrity.fingerprint(source)
+        if (metadata["schema"] as? Int ?? 1) >= 2, !ChunkIntegrity.matches(metadata, fingerprint) { throw failure("區塊雜湊或長度不符") }
+        _ = try Self.summarize(url: source, expectedID: id)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let destination = directory.appendingPathComponent(id + (try MotionBinary.isBinary(source) ? ".bin" : ".csv"))
+        let alternate = directory.appendingPathComponent(id + (destination.pathExtension == "bin" ? ".csv" : ".bin"))
+        guard !FileManager.default.fileExists(atPath: alternate.path) else { throw failure("Recording format conflict") }
+        if FileManager.default.fileExists(atPath: destination.path) {
+            guard ChunkIntegrity.matches(try ChunkIntegrity.fingerprint(destination), fingerprint) else { throw failure("相同編號已有不同資料") }
+        } else {
+            let staging = directory.appendingPathComponent(UUID().uuidString + ".receiving")
+            defer { try? FileManager.default.removeItem(at: staging) }
+            try FileManager.default.copyItem(at: source, to: staging)
+            let file = try FileHandle(forWritingTo: staging)
+            defer { try? file.close() }
+            try file.synchronize(); try file.close()
+            try FileManager.default.moveItem(at: staging, to: destination)
+        }
+        let records = try self.records()
+        var record = records.first { $0["session_id"] as? String == id } ?? ["session_id": id]
+        guard record["storage_error"] == nil else { throw failure("既有區塊資訊損毀") }
+        if let previous = record["collection_id"] as? String, previous != col { throw failure("收集編號衝突") }
+        record["collection_id"] = col; record["transport_verified"] = true
+        for key in ["chunk_index", "chunk_seconds", "requested_hz", "sensor_requested_hz", "sampling_method", "watch_model", "watch_os", "app_version", "software_revision", "sensor_source", "acceleration_unit", "angular_velocity_unit", "coordinate_frame", "trial_id", "trial_condition", "planned_duration_s", "diagnostics", "stop_reason"] {
+            if let value = metadata[key] { record[key] = value }
+        }
+        record.merge(fingerprint) { _, new in new }
+        record["received_unix_s"] = record["received_unix_s"] ?? Date().timeIntervalSince1970
+        // Bind through the original collection draft, never through the currently logged-in user.
+        if id != col, let root = records.first(where: { $0["session_id"] as? String == col && $0["storage_error"] == nil }) {
+            try inheritProfile(root, into: &record)
+        }
+        try save(record)
+        // Atomic JSON replacement plus a synchronized handle before acknowledging.
+        let savedMetadata = try FileHandle(forWritingTo: metadataDirectory.appendingPathComponent(id + ".json"))
+        defer { try? savedMetadata.close() }
+        try savedMetadata.synchronize(); try savedMetadata.close()
+        var receipt = fingerprint; receipt["command"] = "chunk_receipt"; receipt["session_id"] = id
+        return receipt
+    }
+    private func inheritProfile(_ root: [String: Any], into record: inout [String: Any]) throws {
+        if let owner = record["account_id"] as? String, owner != root["account_id"] as? String { throw failure("區塊帳號衝突") }
+        for key in ["account_id", "participant_id", "dominant_hand", "wearing_wrist", "record_source", "collection_mode", "start_reason"] {
+            if let value = root[key] { record[key] = value }
+        }
+    }
+    func propagateCollectionProfile(_ root: [String: Any]) throws {
+        guard let col = root["session_id"] as? String, root["collection_id"] as? String == col else { return }
+        for var record in try records() where record["collection_id"] as? String == col && record["session_id"] as? String != col && record["transport_verified"] as? Bool == true {
+            try inheritProfile(root, into: &record); try save(record)
+        }
     }
     func records() throws -> [[String: Any]] {
         try FileManager.default.createDirectory(at: metadataDirectory, withIntermediateDirectories: true)
@@ -531,7 +679,7 @@ final class ResearchStorage {
                 records[id] = ["session_id": id, "storage_error": "標注讀取失敗，請重新確認：\(error.localizedDescription)"]
             }
         }
-        for url in try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey]) where url.pathExtension == "csv" {
+        for url in try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey]) where ["csv", "bin"].contains(url.pathExtension) {
             guard let uuid = UUID(uuidString: url.deletingPathExtension().lastPathComponent) else { continue }
             let id = uuid.uuidString
             var record = records[id] ?? ["session_id": id]
@@ -542,12 +690,21 @@ final class ResearchStorage {
                 let summary: [String: Any]
                 if let cached = summaryCache[id], cached.0 == date, cached.1 == size { summary = cached.2 }
                 else {
-                    summary = try Self.summarize(url: url, expectedID: id)
+                    let cacheDir = directory.appendingPathComponent("SummaryIndex")
+                    let cacheURL = cacheDir.appendingPathComponent(url.lastPathComponent + ".json")
+                    let cached = (try? Data(contentsOf: cacheURL)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+                    if let cached, cached["version"] as? Int == 1, cached["mtime"] as? Double == date.timeIntervalSince1970, cached["size"] as? Int == size, let value = cached["summary"] as? [String: Any] {
+                        summary = value
+                    } else {
+                        summary = try Self.summarize(url: url, expectedID: id)
+                        try? FileManager.default.createDirectory(at: cacheDir, withIntermediateDirectories: true)
+                        if let data = try? JSONSerialization.data(withJSONObject: ["version": 1, "mtime": date.timeIntervalSince1970, "size": size, "summary": summary]) { try? data.write(to: cacheURL, options: .atomic) }
+                    }
                     summaryCache[id] = (date, size, summary)
                 }
                 record.merge(summary) { _, new in new }
                 record["file_modified_unix_s"] = date.timeIntervalSince1970
-            } catch { record["file_error"] = "CSV 需檢查：\(error.localizedDescription)" }
+            } catch { record["file_error"] = "原始資料需檢查：\(error.localizedDescription)" }
             records[id] = record
         }
         return records.values.sorted {
@@ -556,6 +713,7 @@ final class ResearchStorage {
         }
     }
     static func summarize(url: URL, expectedID: String) throws -> [String: Any] {
+        if try MotionBinary.isBinary(url) { return try MotionBinary.summary(url, id: expectedID) }
         func invalid(_ message: String) -> NSError {
             NSError(domain: "ResearchCSV", code: 1, userInfo: [NSLocalizedDescriptionKey: message])
         }
@@ -601,6 +759,42 @@ final class ResearchStorage {
         if count > 1 { result["sampling_hz"] = Double(count - 1) / (lastUptime - firstUptime) }
         return result
     }
+    func csvURL(_ raw: URL) throws -> URL {
+        try MotionBinary.csv(raw, destination: directory.appendingPathComponent("Exports/CSV").appendingPathComponent(raw.deletingPathExtension().lastPathComponent + ".csv"), id: raw.deletingPathExtension().lastPathComponent)
+    }
+    func exportCollection(id rawID: String) throws -> [URL] {
+        let col = try validID(rawID)
+        let chunks = try records().filter { ($0["collection_id"] as? String ?? $0["session_id"] as? String) == col && $0["file_name"] != nil }
+            .sorted { ($0["chunk_index"] as? Int ?? 0) < ($1["chunk_index"] as? Int ?? 0) }
+        guard !chunks.isEmpty, chunks.allSatisfy({ $0["file_error"] == nil && $0["storage_error"] == nil && ($0["sample_count"] as? Int ?? 0) > 0 }),
+              chunks.allSatisfy({ $0["account_id"] as? String == chunks[0]["account_id"] as? String }) else { throw failure("收集資料缺失、損毀或帳號不一致") }
+        let exportDir = directory.appendingPathComponent("Exports", isDirectory: true)
+        try FileManager.default.createDirectory(at: exportDir, withIntermediateDirectories: true)
+        let manifestURL = exportDir.appendingPathComponent(col + "_manifest.json")
+        var entries: [[String: Any]] = [], urls: [URL] = []
+        for record in chunks {
+            let raw = directory.appendingPathComponent(record["file_name"] as! String)
+            let fingerprint = try ChunkIntegrity.fingerprint(raw)
+            if record["transport_verified"] as? Bool == true, !ChunkIntegrity.matches(record, fingerprint) { throw failure("原始檔內容已變更") }
+            var metadata: [String: Any] = ["collection_id": col]
+            for key in ["chunk_index", "chunk_seconds", "app_version", "participant_id", "dominant_hand", "wearing_wrist", "requested_hz", "sensor_requested_hz", "sampling_method", "watch_model", "watch_os", "software_revision", "sensor_source", "acceleration_unit", "angular_velocity_unit", "coordinate_frame", "trial_id", "trial_condition", "planned_duration_s", "record_source", "diagnostics", "stop_reason", "received_unix_s"] {
+                if let value = record[key] { metadata[key] = value }
+            }
+            let csv = try csvURL(raw)
+            let exportedFingerprint = try ChunkIntegrity.fingerprint(csv)
+            if csv != raw { metadata["source_sha256"] = fingerprint["sha256"]; metadata["source_format"] = "SMKRAW03" }
+            entries.append(["raw": csv.lastPathComponent, "sha256": exportedFingerprint["sha256"]!, "metadata": metadata]); urls.append(csv)
+        }
+        try JSONSerialization.data(withJSONObject: ["schema_version": 1, "chunks": entries], options: [.prettyPrinted, .sortedKeys]).write(to: manifestURL, options: .atomic)
+        #if RESEARCH_DIAGNOSTICS
+        if FileManager.default.fileExists(atPath: ResearchTrace.url.path) { urls.append(ResearchTrace.url) }
+        let watchDiagnostics = directory.appendingPathComponent("WatchDiagnostics")
+        if let traces = try? FileManager.default.contentsOfDirectory(at: watchDiagnostics, includingPropertiesForKeys: nil) {
+            urls.append(contentsOf: traces.filter { $0.pathExtension == "jsonl" })
+        }
+        #endif
+        return [manifestURL] + urls
+    }
     func export(id rawID: String, sessionCSV: String, annotationsCSV: String) throws -> [URL] {
         let id = try validID(rawID)
         guard let record = try records().first(where: { $0["session_id"] as? String == id }),
@@ -615,6 +809,6 @@ final class ResearchStorage {
         let annotationURL = exports.appendingPathComponent(id + "_annotations.csv")
         try Data(sessionCSV.utf8).write(to: sessionURL, options: .atomic)
         try Data(annotationsCSV.utf8).write(to: annotationURL, options: .atomic)
-        return [directory.appendingPathComponent(rawName), sessionURL, annotationURL]
+        return [try csvURL(directory.appendingPathComponent(rawName)), sessionURL, annotationURL]
     }
 }

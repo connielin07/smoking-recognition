@@ -8,5 +8,5 @@ from pathlib import Path
 import sys
 s=Path(sys.argv[1]).read_text();Path(sys.argv[2]).write_text('import Foundation\n'+s[s.index('// Foundation-only storage'):])
 PY
-xcrun swiftc -O "$research_tmp/ResearchStorage.swift" "$project_root/test/native_capacity_test.swift" -o "$research_tmp/test"
+xcrun swiftc -O "$research_tmp/ResearchStorage.swift" "$project_root/ios/Shared/ChunkTransport.swift" "$project_root/ios/Shared/ResearchDiagnostics.swift" "$project_root/test/native_capacity_test.swift" -o "$research_tmp/test"
 "$research_tmp/test"

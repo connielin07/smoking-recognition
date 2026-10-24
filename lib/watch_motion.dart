@@ -90,6 +90,9 @@ class WatchSensorGateway implements SensorGateway {
     return files.map((f) => Map<String, dynamic>.from(f as Map)).toList();
   }
 
+  Future<void> shareCollection(String sessionId) =>
+      methods.invokeMethod<void>('shareCollection', sessionId);
+
   Future<void> share(String name) => methods.invokeMethod<void>('share', name);
 
   @override

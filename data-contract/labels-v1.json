@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "interval_convention": "start inclusive, end exclusive",
+  "labels": {
+    "idle": 0,
+    "smoking": 1,
+    "simulated_straw": 2,
+    "drinking": 3,
+    "eating": 4,
+    "touching_face": 5,
+    "yawning": 6,
+    "brushing_teeth": 7,
+    "other": 11
+  },
+  "reserved_codes": [8, 9, 10],
+  "unknown_label": null,
+  "event_kinds": ["activity", "gesture", "episode"],
+  "observation_sources": ["external_observation", "simulation", "researcher_signal", "user_report"],
+  "ground_truth_sources": ["external_observation", "simulation"],
+  "notes": "Use activity_description to distinguish spoon, fork and small snacks under eating. Simulation only establishes simulated-gesture ground truth. Missing coverage and unlabeled time are separate masks."
+}

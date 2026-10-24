@@ -25,21 +25,23 @@ class _UserShellState extends State<UserShell> {
   String? error;
   int tab = 0;
   bool cellular = false, busy = false, refreshAgain = false, needsLogin = false;
+  bool serverRefreshing = false, watchRefreshing = false;
   StreamSubscription<Map<String, dynamic>>? subscription;
   @override
   void initState() {
     super.initState();
-    _load();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(_load());
+      unawaited(_loadWatch());
+    });
     subscription = widget.gateway?.events.listen(
       (e) {
-        if ([
-          'file',
-          'watchState',
-          'upload',
-          'account',
-          'status',
-        ].contains(e['type'])) {
-          _load();
+        final type = e['type'];
+        if (type == 'status' || type == 'watchState') {
+          unawaited(_loadWatch());
+        } else if (type == 'file' || type == 'upload' || type == 'account') {
+          unawaited(_load(refreshServer: type == 'account'));
         }
       },
       onError: (Object e) {
@@ -54,7 +56,7 @@ class _UserShellState extends State<UserShell> {
     super.dispose();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool refreshServer = true}) async {
     if (busy) {
       refreshAgain = true;
       return;
@@ -64,19 +66,25 @@ class _UserShellState extends State<UserShell> {
       final prefs = await SharedPreferences.getInstance();
       var state = <String, dynamic>{};
       var items = <Map<String, dynamic>>[];
-      var status = <String, dynamic>{};
       if (widget.gateway != null) {
         state = await api.state();
-        if (state['user'] != null) {
-          try {
-            await api.request('list');
-            state = await api.state();
-          } catch (_) {
-            state = await api.state();
-          }
+        if (mounted) {
+          setState(() {
+            user = state['user'] == null
+                ? null
+                : Map<String, dynamic>.from(state['user'] as Map);
+            cellular = state['cellular'] == true;
+            needsLogin = state['needs_login'] == true;
+            final owner = user?['id']?.toString() ?? 'guest';
+            if (handsOwner != owner) {
+              records = [];
+              handsOwner = owner;
+              dominant = prefs.getString('dominant_$owner') ?? '';
+              wrist = prefs.getString('wrist_$owner') ?? '';
+            }
+          });
         }
         items = await api.records();
-        status = await widget.gateway!.status();
       }
       final owner = (state['user'] as Map?)?['id']?.toString() ?? 'guest';
       if (mounted) {
@@ -85,7 +93,6 @@ class _UserShellState extends State<UserShell> {
               ? null
               : Map<String, dynamic>.from(state['user'] as Map);
           records = items;
-          watch = status;
           cellular = state['cellular'] == true;
           needsLogin = state['needs_login'] == true;
           if (handsOwner != owner) {
@@ -98,11 +105,38 @@ class _UserShellState extends State<UserShell> {
     } catch (e) {
       if (mounted) setState(() => error = userError(e));
     } finally {
+      if (refreshServer && user != null) unawaited(_refreshServer());
       busy = false;
       if (refreshAgain && mounted) {
         refreshAgain = false;
-        await _load();
+        await _load(refreshServer: false);
       }
+    }
+  }
+
+  Future<void> _loadWatch() async {
+    if (watchRefreshing || widget.gateway == null) return;
+    watchRefreshing = true;
+    try {
+      final status = await widget.gateway!.status();
+      if (mounted) setState(() => watch = status);
+    } catch (e) {
+      if (mounted) setState(() => error = userError(e));
+    } finally {
+      watchRefreshing = false;
+    }
+  }
+
+  Future<void> _refreshServer() async {
+    if (serverRefreshing || !mounted) return;
+    serverRefreshing = true;
+    try {
+      await api.request('list');
+    } catch (_) {
+      // Cached local data remains available offline.
+    } finally {
+      serverRefreshing = false;
+      if (mounted) await _load(refreshServer: false);
     }
   }
 
@@ -213,7 +247,7 @@ class _UserShellState extends State<UserShell> {
         ? email
         : '使用者';
     final today = DateTime.now();
-    final daily = own.where((r) {
+    final daily = recordingCollections(own).where((r) {
       final t = (r['start_unix_s'] as num?)?.toDouble();
       if (t == null || r['record_source'] != 'user_report') return false;
       final d = DateTime.fromMillisecondsSinceEpoch((t * 1000).round())
@@ -462,6 +496,7 @@ String _stopReason(String reason) => switch (reason) {
   'scene_inactive' => '手錶畫面轉為不活躍',
   'sensor_error' => '感測器錯誤',
   'storage_error' => '手錶儲存失敗',
+  'process_restart' => '手錶程序中斷後重啟',
   'watch_stopped' => '手錶已停止，原因未提供',
   _ => reason,
 };
@@ -499,7 +534,7 @@ class _HistoryChart extends StatelessWidget {
     );
     final counts = days
         .map(
-          (day) => records.where((r) {
+          (day) => recordingCollections(records).where((r) {
             if (r['record_source'] != 'user_report' ||
                 r['start_unix_s'] is! num) {
               return false;
@@ -768,6 +803,23 @@ class UserRecordDetail extends StatelessWidget {
                 TextButton(
                   onPressed: () async {
                     try {
+                      await gateway!.shareCollection(
+                        record['session_id'] as String,
+                      );
+                    } catch (e) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(
+                          context,
+                        ).showSnackBar(SnackBar(content: Text(userError(e))));
+                      }
+                    }
+                  },
+                  child: const Text('匯出整次錄製與研究資訊'),
+                ),
+              if (gateway != null && record['file_name'] != null)
+                TextButton(
+                  onPressed: () async {
+                    try {
                       await gateway!.share(record['file_name'] as String);
                     } catch (e) {
                       if (context.mounted) {
@@ -904,11 +956,11 @@ class _UserRecordingScreenState extends State<UserRecordingScreen> {
     if (mounted) {
       setState(() {
         recording = false;
-        if (reason != 'user_stop') {
+        if (reason != 'user_stop' && reason != 'trial_duration') {
           error = '錄製中斷：${_stopReason(reason)}。已收集的資料會保存與上傳備份；這次錄製尚未正常完成。';
         }
       });
-      if (reason == 'user_stop') {
+      if (reason == 'user_stop' || reason == 'trial_duration') {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) Navigator.pop(context);
         });

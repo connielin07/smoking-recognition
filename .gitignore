@@ -49,3 +49,7 @@ app.*.map.json
 
 # Local reference-document scratch
 /tmp/
+
+# Local research runtime and generated datasets
+.venv-research/
+/research-output/

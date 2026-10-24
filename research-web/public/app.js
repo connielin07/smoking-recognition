@@ -9,7 +9,7 @@ async function api(op, options={}) {
   return data;
 }
 async function busy(form,work) { const buttons=form.querySelectorAll('button'); buttons.forEach(b=>b.disabled=true);try{await work();}catch(e){message(e.message);}finally{buttons.forEach(b=>b.disabled=false);} }
-function options(select,values) { select.add(new Option('請選擇','')); Object.entries(values).forEach(([k,v])=>select.add(new Option(v,k))); }
+function options(select,values) { select.add(new Option('請選擇','')); Object.entries(values).forEach(([k,v])=>{if(select.name==='activity'&&['drinking','eating'].includes(k))return;select.add(new Option(v,k));}); }
 function activityFields() {
   const f=$('#annotationForm').elements,other=f.activity.value==='other';
   $('#otherField').hidden=!other; f.activity_description.required=other;
@@ -42,6 +42,9 @@ async function openRecord(id) {
   f.elements.participant_id.readOnly=owned;
   if(owned) f.elements.participant_id.value=r.participant_id||r.context?.participant_id||r.annotation.participant_id||'';
   for(const key of ['dominant_hand','wearing_wrist']) if(!f.elements[key].value && r.context?.[key]) f.elements[key].value=r.context[key];
+  $('#rawDownload').href='/index.php?op=raw-csv&id='+id;
+  $('#deleteRecord').hidden=user?.role!=='admin';
+  $('#csvPreview').open=false;$('#csvPreview').dataset.loaded='';$('#csvHead').replaceChildren();$('#csvRows').replaceChildren();$('#csvPreviewStatus').textContent='';
   activityFields();$('#download').hidden=!r.annotation.annotation_confirmed;$('#download').href='/index.php?op=download&id='+id;
   document.querySelectorAll('.record').forEach((b,i)=>b.classList.toggle('active',records[i].id===id));
   draw($('#acc'),[],1);draw($('#gyr'),[],4);
@@ -66,7 +69,7 @@ $('#annotationForm').onsubmit=e=>{e.preventDefault();busy(e.target,async()=>{con
 $('#annotationForm').onchange=activityFields;
 $('#logout').onclick=()=>api('logout',{method:'POST'}).then(()=>location.reload()).catch(e=>message(e.message));
 window.addEventListener('resize',()=>{if(window.chartData){draw($('#acc'),window.chartData,1);draw($('#gyr'),window.chartData,4);}});
-async function init(){const s=await api('status');user=s.user;$('#accountInfo').textContent=user?(user.participant_id+' · '+user.email):'';csrf=s.csrf;window.activities=s.activities;$('#login').hidden=s.authenticated;$('#workspace').hidden=!s.authenticated;$('#logout').hidden=!s.authenticated;if(!$('#annotationForm').elements.activity.options.length){options($('#annotationForm').elements.activity,s.activities);options($('#annotationForm').elements.posture,s.postures);}$('#accountManagement').hidden=user?.role!=='admin';if(s.authenticated){await refresh();if(user?.role==='admin')await loadAccounts();}}
+async function init(){const s=await api('status');user=s.user;$('#accountInfo').textContent=user?(user.participant_id+' · '+user.email):'';csrf=s.csrf;window.activities=s.activities;$('#login').hidden=s.authenticated;$('#workspace').hidden=!s.authenticated;$('#logout').hidden=!s.authenticated;if(!$('#annotationForm').elements.activity.options.length){options($('#annotationForm').elements.activity,s.activities);options($('#annotationForm').elements.posture,s.postures);}if(!$('#intervalForm').elements.activity.options.length)options($('#intervalForm').elements.activity,s.activities);$('#accountManagement').hidden=user?.role!=='admin';if(s.authenticated){await refresh();if(user?.role==='admin')await loadAccounts();}}
 init().catch(e=>message(e.message));
 
 $('#intervalForm').onsubmit=e=>{e.preventDefault();busy(e.target,async()=>{const a=Object.fromEntries(new FormData(e.target));a.start=Number(a.start);a.end=Number(a.end);a.collection_id=records.find(r=>r.id===current).collection_id||current;await api('interval-save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(a)});await openRecord(current);message('區間已保存');});};
@@ -92,3 +95,25 @@ function renderAccounts(){
 async function loadAccounts(){accounts=(await api('accounts')).accounts;renderAccounts();}
 $('#accountSearch').oninput=renderAccounts;
 $('#reloadAccounts').onclick=()=>loadAccounts().catch(e=>message(e.message));
+
+$('#csvPreview').ontoggle=async()=>{
+ if(!$('#csvPreview').open||!current||$('#csvPreview').dataset.loaded===current)return;
+ const id=current;$('#csvPreview').dataset.loaded=id;$('#csvPreviewStatus').textContent='載入中…';
+ try {
+  const data=await api('csv-preview&id='+id);if(current!==id)return;
+  const header=document.createElement('tr');for(const name of data.columns){const cell=document.createElement('th');cell.scope='col';cell.textContent=name;header.append(cell);}$('#csvHead').replaceChildren(header);
+  $('#csvRows').replaceChildren();for(const row of data.rows){const tr=document.createElement('tr');for(const value of row){const cell=document.createElement('td');cell.textContent=value;tr.append(cell);}$('#csvRows').append(tr);}
+  $('#csvPreviewStatus').textContent='顯示前 '+data.rows.length+' 筆；下載 CSV 可檢查全部樣本。';
+ }catch(e){if(current===id){$('#csvPreview').dataset.loaded='';$('#csvPreviewStatus').textContent=e.message;}}
+};
+$('#deleteRecord').onclick=async()=>{
+ const id=current,r=records.find(r=>r.id===id);if(!r)return;
+ const description=new Date(r.summary.start_unix_s*1000).toLocaleString()+'\n'+id;
+ if(!confirm('刪除這筆錄製？\n'+description+'\n會從網站清單與下載移除；原始資料和標注保留供管理員復原。同一 collection 的其他檔案不受影響。'))return;
+ const button=$('#deleteRecord');button.disabled=true;
+ try {
+  await api('delete&id='+id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({version:Number(r.version||0)})});
+  if(current===id){current=null;$('#detail').hidden=true;$('#csvPreview').open=false;window.chartData=null;}
+  await refresh();if(user?.role==='admin')await loadAccounts();message('錄製已刪除；原始資料與標注已保留供復原。');
+ }catch(e){message(e.message);}finally{button.disabled=false;}
+};
