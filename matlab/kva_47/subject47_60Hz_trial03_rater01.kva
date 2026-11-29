@@ -1,0 +1,227 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<KinoveaVideoAnalysis>
+  <FormatVersion>2.1</FormatVersion>
+  <Producer>Kinovea.2025.2</Producer>
+  <OriginalFilename>video_47_3_012</OriginalFilename>
+  <FullPath>C:\Users\aa090\Downloads\Kinovea_Test\47\video_47_3_012.mp4</FullPath>
+  <ByteLength>70348072</ByteLength>
+  <ImageSize>720;1280</ImageSize>
+  <Aspect>Auto</Aspect>
+  <Rotation>Rotate0</Rotation>
+  <Mirror>false</Mirror>
+  <Demosaicing>None</Demosaicing>
+  <Deinterlacing>false</Deinterlacing>
+  <StabilizationTrack>00000000-0000-0000-0000-000000000000</StabilizationTrack>
+  <BackgroundColor>0;255;255;255</BackgroundColor>
+  <AverageTimeStampsPerFrame>20.0084409136048</AverageTimeStampsPerFrame>
+  <CaptureFramerate>29.9873439710152</CaptureFramerate>
+  <VideoFramerate>29.9873439710152</VideoFramerate>
+  <FirstTimeStamp>29</FirstTimeStamp>
+  <SelectionStart>29</SelectionStart>
+  <SelectionEnd>161168</SelectionEnd>
+  <TimeOrigin>29</TimeOrigin>
+  <Calibration>
+    <CalibrationLine>
+      <Length>100</Length>
+      <Segment>
+        <A>360;640</A>
+        <B>460;640</B>
+      </Segment>
+      <Origin>0;100</Origin>
+      <Offset>0;0</Offset>
+      <Axis>LineHorizontal</Axis>
+    </CalibrationLine>
+    <CalibrationDrawingId>00000000-0000-0000-0000-000000000000</CalibrationDrawingId>
+    <Unit Abbreviation="px">Pixels</Unit>
+  </Calibration>
+  <Keyframes>
+    <Keyframe id="8d56209e-aa9e-46c0-833b-d2e562095788">
+      <Timestamp>2630</Timestamp>
+      <Name>130</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="8213ae80-cace-4299-99f1-3c25d88cb7a3">
+      <Timestamp>3270</Timestamp>
+      <Name>162</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="de70a73c-f4f3-48cf-8afd-b7e6995095ef">
+      <Timestamp>7772</Timestamp>
+      <Name>387</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="7281283e-bf53-4311-8339-d7cbfdb793c7">
+      <Timestamp>8893</Timestamp>
+      <Name>443</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="73a1992d-68a6-44f8-b3be-f48255f7b748">
+      <Timestamp>23319</Timestamp>
+      <Name>1034</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="ef7a1151-d3f0-48bc-a5cb-92596b530dc8">
+      <Timestamp>24119</Timestamp>
+      <Name>1074</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="4ca2e2f0-8a3b-4c39-9fe0-36aebc86b8b0">
+      <Timestamp>26620</Timestamp>
+      <Name>1199</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="8da06add-431c-4e11-90df-e11dbf9650b5">
+      <Timestamp>29781</Timestamp>
+      <Name>1357</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="c90f6676-3685-4954-a300-ceec06c362d8">
+      <Timestamp>44268</Timestamp>
+      <Name>2081</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="0088f19b-d437-4dd5-a605-4a741bc77821">
+      <Timestamp>45068</Timestamp>
+      <Name>2121</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="8534e6a4-9166-49e6-91a7-483bc045f58e">
+      <Timestamp>49210</Timestamp>
+      <Name>2328</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="048ad566-cfed-4565-8517-5accbe06271b">
+      <Timestamp>49850</Timestamp>
+      <Name>2360</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="7f9a9167-e86a-4d03-ab11-774b87379c7d">
+      <Timestamp>63516</Timestamp>
+      <Name>3043</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="1b25cd45-2d9a-47f8-8851-8585431ad207">
+      <Timestamp>64296</Timestamp>
+      <Name>3082</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="e07a5112-1b07-4e42-aec6-8b377823007a">
+      <Timestamp>69258</Timestamp>
+      <Name>3330</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="459cf2f6-466b-4c04-a33b-a06bf9d66299">
+      <Timestamp>72219</Timestamp>
+      <Name>3478</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="2d2e8d3c-20b4-4f88-bd80-57fc39a6675d">
+      <Timestamp>86425</Timestamp>
+      <Name>4188</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="dc1663c1-2c82-48d2-9973-0657d6113b64">
+      <Timestamp>87126</Timestamp>
+      <Name>4223</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="eeae4176-e1c6-48fc-9a3d-7d9107cfa31d">
+      <Timestamp>95989</Timestamp>
+      <Name>4666</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="04ab40bb-dbb9-4d67-b1b9-502b3f2cea9a">
+      <Timestamp>96970</Timestamp>
+      <Name>4715</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="727b6db2-c733-4a8c-abe5-a341725ab3e4">
+      <Timestamp>112516</Timestamp>
+      <Name>5492</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="c7d892f0-0d06-410e-b3a8-8805d85f7c83">
+      <Timestamp>113137</Timestamp>
+      <Name>5523</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="ab809635-9cf4-4964-82f9-d69826031aa1">
+      <Timestamp>117939</Timestamp>
+      <Name>5763</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="79b0da52-f465-4160-9c97-e55fceafbf83">
+      <Timestamp>121620</Timestamp>
+      <Name>5947</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="5c5fe90d-28b8-424e-b183-9244ac7aa705">
+      <Timestamp>137347</Timestamp>
+      <Name>6733</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="e78b92fa-6a33-48ed-9afa-3600004bb736">
+      <Timestamp>138187</Timestamp>
+      <Name>6775</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="4eaf7eb4-2b3f-429c-947b-4d18b50f6478">
+      <Timestamp>139488</Timestamp>
+      <Name>6840</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="50afd4e5-cda3-4249-9c7e-9b5863b32aa5">
+      <Timestamp>140088</Timestamp>
+      <Name>6870</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="cfaad7e6-50d5-4422-b31f-23a7e528a41a">
+      <Timestamp>154594</Timestamp>
+      <Name>7595</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="7cc81d15-90f5-4f24-ab72-38d4114d9a6d">
+      <Timestamp>155054</Timestamp>
+      <Name>7618</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="c8043635-c5c0-4f11-9c8a-88f82214beff">
+      <Timestamp>159576</Timestamp>
+      <Name>7844</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+  </Keyframes>
+  <CoordinateSystem id="f622338b-2b2c-4545-bf3b-116c4727cd3a" name="坐標系統 1">
+    <Position>360;640</Position>
+    <ReferenceTimestamp>0</ReferenceTimestamp>
+    <Visible>false</Visible>
+    <ShowGrid>true</ShowGrid>
+    <ShowGraduations>true</ShowGraduations>
+    <DrawingStyle>
+      <Color Key="line color">
+        <Value>255;255;0;0</Value>
+      </Color>
+    </DrawingStyle>
+  </CoordinateSystem>
+  <TestGrid id="640d3692-d7ee-427b-92a8-7e723024753d" name="相機測試網格 1">
+    <Visible>false</Visible>
+    <ShowHorizontalAxis>true</ShowHorizontalAxis>
+    <ShowVerticalAxis>true</ShowVerticalAxis>
+    <ShowFraming>true</ShowFraming>
+    <ShowThirds>false</ShowThirds>
+    <DrawingStyle>
+      <Color Key="color">
+        <Value>255;255;0;0</Value>
+      </Color>
+    </DrawingStyle>
+  </TestGrid>
+  <Trackability>
+    <TrackableDrawing id="f622338b-2b2c-4545-bf3b-116c4727cd3a" name="坐標系統 1">
+      <TrackablePoint key="0">
+        <ReferenceTimestamp>29</ReferenceTimestamp>
+        <ReferenceValue>360;640</ReferenceValue>
+      </TrackablePoint>
+    </TrackableDrawing>
+  </Trackability>
+  <VideoFilters />
+</KinoveaVideoAnalysis>

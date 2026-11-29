@@ -1,0 +1,307 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<KinoveaVideoAnalysis>
+  <FormatVersion>2.1</FormatVersion>
+  <Producer>Kinovea.2025.2</Producer>
+  <OriginalFilename>video_05</OriginalFilename>
+  <FullPath>C:\Users\User\Downloads\video_05.mp4</FullPath>
+  <ByteLength>51450751</ByteLength>
+  <ImageSize>720;1280</ImageSize>
+  <Aspect>Auto</Aspect>
+  <Rotation>Rotate90</Rotation>
+  <Mirror>false</Mirror>
+  <Demosaicing>None</Demosaicing>
+  <Deinterlacing>false</Deinterlacing>
+  <StabilizationTrack>00000000-0000-0000-0000-000000000000</StabilizationTrack>
+  <BackgroundColor>0;255;255;255</BackgroundColor>
+  <AverageTimeStampsPerFrame>20.0083850410867</AverageTimeStampsPerFrame>
+  <CaptureFramerate>29.9874277093286</CaptureFramerate>
+  <VideoFramerate>29.9874277093286</VideoFramerate>
+  <FirstTimeStamp>29</FirstTimeStamp>
+  <SelectionStart>29</SelectionStart>
+  <SelectionEnd>119290</SelectionEnd>
+  <TimeOrigin>29</TimeOrigin>
+  <Calibration>
+    <CalibrationLine>
+      <Length>100</Length>
+      <Segment>
+        <A>540;960</A>
+        <B>640;960</B>
+      </Segment>
+      <Origin>0;100</Origin>
+      <Offset>0;0</Offset>
+      <Axis>LineHorizontal</Axis>
+    </CalibrationLine>
+    <CalibrationDrawingId>00000000-0000-0000-0000-000000000000</CalibrationDrawingId>
+    <Unit Abbreviation="px">Pixels</Unit>
+  </Calibration>
+  <Keyframes>
+    <Keyframe id="cf484365-7997-418b-88fe-ee211b3bdf29">
+      <Timestamp>2810</Timestamp>
+      <Name>139</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="81674c66-0828-46a4-af16-b5f8c1c885fe">
+      <Timestamp>3570</Timestamp>
+      <Name>5.90 (177)</Name>
+      <Color>51;152;255</Color>
+      <Comment>{\rtf1\ansi\ansicpg950\deff0\nouicompat\deflang1033\deflangfe1028{\fonttbl{\f0\fnil\fcharset0 Arial;}}
+{\*\generator Riched20 10.0.26100}\viewkind4\uc1 
+\pard\fs20\lang1028 PHONE_OPEN_01_START\par
+}
+</Comment>
+    </Keyframe>
+    <Keyframe id="15329d6b-9c80-4587-aa21-27fc5c820b7b">
+      <Timestamp>8753</Timestamp>
+      <Name>14.54 (436)</Name>
+      <Color>51;152;255</Color>
+      <Comment>{\rtf1\ansi\ansicpg950\deff0\nouicompat\deflang1033\deflangfe1028{\fonttbl{\f0\fnil\fcharset0 Arial;}}
+{\*\generator Riched20 10.0.26100}\viewkind4\uc1 
+\pard\fs20\lang1028 PHONE_OPEN_01_END\par
+}
+</Comment>
+    </Keyframe>
+    <Keyframe id="43d5f8f3-1293-4534-8099-fc02682de9c9">
+      <Timestamp>10073</Timestamp>
+      <Name>502</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="dfbeb4f8-edb5-4cd5-96ca-4a692dbec6ba">
+      <Timestamp>18057</Timestamp>
+      <Name>30.05 (901)</Name>
+      <Color>51;152;255</Color>
+      <Comment>{\rtf1\ansi\ansicpg950\deff0\nouicompat\deflang1033\deflangfe1028{\fonttbl{\f0\fnil\fcharset0 Arial;}}
+{\*\generator Riched20 10.0.26100}\viewkind4\uc1 
+\pard\fs20\lang1028 PUFF_GROUP_01_END\par
+}
+</Comment>
+    </Keyframe>
+    <Keyframe id="552752ee-cd2f-4f73-8d77-f8e8b504595b">
+      <Timestamp>19657</Timestamp>
+      <Name>981</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="175e7d65-cf9f-4bba-a1dd-74d4420b304c">
+      <Timestamp>22178</Timestamp>
+      <Name>36.92 (1107)</Name>
+      <Color>51;152;255</Color>
+      <Comment>{\rtf1\ansi\ansicpg950\deff0\nouicompat\deflang1033\deflangfe1028{\fonttbl{\f0\fnil\fcharset0 Arial;}}
+{\*\generator Riched20 10.0.26100}\viewkind4\uc1 
+\pard\fs20\lang1028 EAT_HAND_01_END\par
+}
+</Comment>
+    </Keyframe>
+    <Keyframe id="469f5393-ad66-4487-be37-9370cc5198c1">
+      <Timestamp>24059</Timestamp>
+      <Name>1201</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="0d035f73-7640-459b-8741-982b5915c543">
+      <Timestamp>32102</Timestamp>
+      <Name>53.46 (1603)</Name>
+      <Color>51;152;255</Color>
+      <Comment>{\rtf1\ansi\ansicpg950\deff0\nouicompat\deflang1033\deflangfe1028{\fonttbl{\f0\fnil\fcharset0 Arial;}}
+{\*\generator Riched20 10.0.26100}\viewkind4\uc1 
+\pard\fs20\lang1028 PUFF_GROUP_02_END\par
+}
+</Comment>
+    </Keyframe>
+    <Keyframe id="ff8885c7-d452-470c-a9fd-8a7ef19ec3b6">
+      <Timestamp>33923</Timestamp>
+      <Name>1694</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="ac3d1f6e-c6e0-42af-80b8-4af85e27905c">
+      <Timestamp>38865</Timestamp>
+      <Name>1:04.73 (1941)</Name>
+      <Color>51;152;255</Color>
+      <Comment>{\rtf1\ansi\ansicpg950\deff0\nouicompat\deflang1033\deflangfe1028{\fonttbl{\f0\fnil\fcharset0 Arial;}}
+{\*\generator Riched20 10.0.26100}\viewkind4\uc1 
+\pard\fs20\lang1028 DRINK_MUG_01_END\par
+}
+</Comment>
+    </Keyframe>
+    <Keyframe id="c4c48036-98a1-40bd-8fcc-088cc625c249">
+      <Timestamp>39966</Timestamp>
+      <Name>1996</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="bf6068b7-69d1-48dd-a367-9912fbdb7e17">
+      <Timestamp>46909</Timestamp>
+      <Name>1:18.13 (2343)</Name>
+      <Color>51;152;255</Color>
+      <Comment>{\rtf1\ansi\ansicpg950\deff0\nouicompat\deflang1033\deflangfe1028{\fonttbl{\f0\fnil\fcharset0 Arial;}}
+{\*\generator Riched20 10.0.26100}\viewkind4\uc1 
+\pard\fs20\lang1028 PUFF_GROUP_03_END\par
+}
+</Comment>
+    </Keyframe>
+    <Keyframe id="3b2244fe-2e6b-472d-a7d9-a326c8dae0cb">
+      <Timestamp>48109</Timestamp>
+      <Name>2403</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="f2cc6354-71e2-4749-bb24-15574be68bfe">
+      <Timestamp>54772</Timestamp>
+      <Name>1:31.24 (2736)</Name>
+      <Color>51;152;255</Color>
+      <Comment>{\rtf1\ansi\ansicpg950\deff0\nouicompat\deflang1033\deflangfe1028{\fonttbl{\f0\fnil\fcharset0 Arial;}}
+{\*\generator Riched20 10.0.26100}\viewkind4\uc1 
+\pard\fs20\lang1028 EAT_CHOPSTICKS_01_END\par
+}
+</Comment>
+    </Keyframe>
+    <Keyframe id="3592b934-55ea-45ac-ad94-5d6c15b5498e">
+      <Timestamp>56373</Timestamp>
+      <Name>2816</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="ec91161a-8b77-45ef-a4b8-9cee0bbd1734">
+      <Timestamp>63556</Timestamp>
+      <Name>1:45.88 (3175)</Name>
+      <Color>51;152;255</Color>
+      <Comment>{\rtf1\ansi\ansicpg950\deff0\nouicompat\deflang1033\deflangfe1028{\fonttbl{\f0\fnil\fcharset0 Arial;}}
+{\*\generator Riched20 10.0.26100}\viewkind4\uc1 
+\pard\fs20\lang1028 PUFF_GROUP_04_END\par
+}
+</Comment>
+    </Keyframe>
+    <Keyframe id="55854e8c-3573-4799-ac14-304d4bef1c06">
+      <Timestamp>65276</Timestamp>
+      <Name>3261</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="65e207be-cd53-41f8-af0c-423de0367f44">
+      <Timestamp>74480</Timestamp>
+      <Name>2:04.09 (3721)</Name>
+      <Color>51;152;255</Color>
+      <Comment>{\rtf1\ansi\ansicpg950\deff0\nouicompat\deflang1033\deflangfe1028{\fonttbl{\f0\fnil\fcharset0 Arial;}}
+{\*\generator Riched20 10.0.26100}\viewkind4\uc1 
+\pard\fs20\lang1028 DRINK_BOTTLE_01_END\par
+}
+</Comment>
+    </Keyframe>
+    <Keyframe id="b2091413-9811-488c-8ecb-24fe3c490c26">
+      <Timestamp>75901</Timestamp>
+      <Name>3792</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="df1cee7f-aa23-441b-ab63-bd11a953fb0a">
+      <Timestamp>83144</Timestamp>
+      <Name>2:18.52 (4154)</Name>
+      <Color>51;152;255</Color>
+      <Comment>{\rtf1\ansi\ansicpg950\deff0\nouicompat\deflang1033\deflangfe1028{\fonttbl{\f0\fnil\fcharset0 Arial;}}
+{\*\generator Riched20 10.0.26100}\viewkind4\uc1 
+\pard\fs20\lang1028 PUFF_GROUP_05_END\par
+}
+</Comment>
+    </Keyframe>
+    <Keyframe id="7c91924b-9c4c-47a1-a9e8-0ac8c7303484">
+      <Timestamp>84685</Timestamp>
+      <Name>4231</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="44feacb2-2eed-4833-8b06-0ad27d8b53d3">
+      <Timestamp>91527</Timestamp>
+      <Name>2:32.50 (4573)</Name>
+      <Color>51;152;255</Color>
+      <Comment>{\rtf1\ansi\ansicpg950\deff0\nouicompat\deflang1033\deflangfe1028{\fonttbl{\f0\fnil\fcharset0 Arial;}}
+{\*\generator Riched20 10.0.26100}\viewkind4\uc1 
+\pard\fs20\lang1028 EAT_SPOON_01_END\par
+}
+</Comment>
+    </Keyframe>
+    <Keyframe id="28f5fcbf-d8df-4cf9-b858-cb1c9be456eb">
+      <Timestamp>93648</Timestamp>
+      <Name>4679</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="2d7d67f5-dffb-4bf1-9cf5-b94fab4a9502">
+      <Timestamp>100551</Timestamp>
+      <Name>2:47.54 (5024)</Name>
+      <Color>51;152;255</Color>
+      <Comment>{\rtf1\ansi\ansicpg950\deff0\nouicompat\deflang1033\deflangfe1028{\fonttbl{\f0\fnil\fcharset0 Arial;}}
+{\*\generator Riched20 10.0.26100}\viewkind4\uc1 
+\pard\fs20\lang1028 PUFF_GROUP_06_END\par
+}
+</Comment>
+    </Keyframe>
+    <Keyframe id="a6ce3b67-c086-47a5-9460-2aae88917393">
+      <Timestamp>102372</Timestamp>
+      <Name>5115</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="81170d18-a5fb-44d2-b28c-5373463bb629">
+      <Timestamp>103773</Timestamp>
+      <Name>2:52.91 (5185)</Name>
+      <Color>51;152;255</Color>
+      <Comment>{\rtf1\ansi\ansicpg950\deff0\nouicompat\deflang1033\deflangfe1028{\fonttbl{\f0\fnil\fcharset0 Arial;}}
+{\*\generator Riched20 10.0.26100}\viewkind4\uc1 
+\pard\fs20\lang1028 PUSH_GLASSES_01_END\par
+}
+</Comment>
+    </Keyframe>
+    <Keyframe id="77af06f3-7a57-4312-b355-025efd2d0202">
+      <Timestamp>104793</Timestamp>
+      <Name>5236</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="0ebbf235-a663-4031-a4e9-4c5babc29f6a">
+      <Timestamp>111856</Timestamp>
+      <Name>3:06.38 (5589)</Name>
+      <Color>51;152;255</Color>
+      <Comment>{\rtf1\ansi\ansicpg950\deff0\nouicompat\deflang1033\deflangfe1028{\fonttbl{\f0\fnil\fcharset0 Arial;}}
+{\*\generator Riched20 10.0.26100}\viewkind4\uc1 
+\pard\fs20\lang1028 PUFF_GROUP_07_END\par
+}
+</Comment>
+    </Keyframe>
+    <Keyframe id="c18bcd4a-9bf1-4b62-86f5-1cacad2ce8d0">
+      <Timestamp>113157</Timestamp>
+      <Name>5654</Name>
+      <Color>51;152;255</Color>
+    </Keyframe>
+    <Keyframe id="9d68665f-433f-4c5a-86f1-4a1a6a217341">
+      <Timestamp>118479</Timestamp>
+      <Name>3:17.42 (5920)</Name>
+      <Color>51;152;255</Color>
+      <Comment>{\rtf1\ansi\ansicpg950\deff0\nouicompat\deflang1033\deflangfe1028{\fonttbl{\f0\fnil\fcharset0 Arial;}}
+{\*\generator Riched20 10.0.26100}\viewkind4\uc1 
+\pard\fs20\lang1028 PHONE_CLOSE_01_END\par
+}
+</Comment>
+    </Keyframe>
+  </Keyframes>
+  <CoordinateSystem id="352b2b7b-367e-470d-b4ad-133a03db9c8e" name="坐標系統 1">
+    <Position>540;960</Position>
+    <ReferenceTimestamp>0</ReferenceTimestamp>
+    <Visible>false</Visible>
+    <ShowGrid>true</ShowGrid>
+    <ShowGraduations>true</ShowGraduations>
+    <DrawingStyle>
+      <Color Key="line color">
+        <Value>255;255;0;0</Value>
+      </Color>
+    </DrawingStyle>
+  </CoordinateSystem>
+  <TestGrid id="7ba6a868-3b4a-4598-8c76-ed1383ec7b2f" name="相機測試網格 1">
+    <Visible>false</Visible>
+    <ShowHorizontalAxis>true</ShowHorizontalAxis>
+    <ShowVerticalAxis>true</ShowVerticalAxis>
+    <ShowFraming>true</ShowFraming>
+    <ShowThirds>false</ShowThirds>
+    <DrawingStyle>
+      <Color Key="color">
+        <Value>255;255;0;0</Value>
+      </Color>
+    </DrawingStyle>
+  </TestGrid>
+  <Trackability>
+    <TrackableDrawing id="352b2b7b-367e-470d-b4ad-133a03db9c8e" name="坐標系統 1">
+      <TrackablePoint key="0">
+        <ReferenceTimestamp>29</ReferenceTimestamp>
+        <ReferenceValue>540;960</ReferenceValue>
+      </TrackablePoint>
+    </TrackableDrawing>
+  </Trackability>
+  <VideoFilters />
+</KinoveaVideoAnalysis>
