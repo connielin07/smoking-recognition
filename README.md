@@ -50,7 +50,7 @@ The exported ten-column RAW CSV schema is unchanged. Website ZIP exports derived
 
 Metadata is saved atomically as JSON under Documents/WatchRecordings/Research. Native RAW summaries stream off the UI thread. Repeated same-ID uploads are idempotent; conflicting content is rejected. Existing Watch recordings never acquire the currently logged-in identity without explicit confirmation.
 
-See [website setup](research-web/README.md), [background validation](docs/background-validation.md), [sensor/chunk contract](docs/sensor-contract.md), [experiment protocol](docs/experiment-protocol.md), and [offline quality/preparation tools](research/README.md), and [physical test execution](docs/physical-test-runbook.md). No model training is included.
+See [website setup](research-web/README.md), [background validation](docs/background-validation.md), [sensor/chunk contract](docs/sensor-contract.md), [experiment protocol](docs/experiment-protocol.md), and [offline quality/preparation tools](research/README.md), and [physical test execution](docs/physical-test-runbook.md). Research builds include on-device KNN training and MATLAB parity checks; see [training guide](docs/activity-training.md). Ordinary builds do not register the training channel.
 
 ## Session scope and recognition
 

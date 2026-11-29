@@ -22,5 +22,8 @@ import UIKit
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "WatchMotionBridge")!
     WatchMotionBridge.shared.register(messenger: registrar.messenger())
+    #if RESEARCH_DIAGNOSTICS
+    ActivityTrainingBridge.shared.register(messenger: registrar.messenger())
+    #endif
   }
 }

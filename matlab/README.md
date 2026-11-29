@@ -5,7 +5,7 @@
 1. **`label_activity_data.m`**：三人 KVA 平均、同步、裁切與活動標籤。
 2. **`train_activity.m`**：利用 Workspace 的標籤 table 切窗、擷取特徵、訓練與評估。
 
-兩支都是 script。不需要 `addpath`、函式參數或載入中間檔案；不寫出 CSV、MAT、PNG、模型或報告檔案。結果留在 Workspace，圖形開在 Figure。
+兩支都是 script。不需要 `addpath`、函式參數或載入中間檔案；預設不寫出 CSV、MAT、PNG、模型或報告檔案。結果留在 Workspace，圖形開在 Figure；手機資料交換需手動啟用。
 
 主要對照 `/Users/lin/Documents/MATLAB/PAMAP2.m` 與第 9 份講義，採 `%%` 分段、`for` 迴圈、基本索引及中文註解。原始 PAMAP2.m 不修改。少量小函式只處理 XML、資料驗證、找峰及指標，主流程直接寫在 script。
 
@@ -127,10 +127,10 @@ interval = 1+(w-1)*SP : WS+(w-1)*SP;
 - 逐樣本回填在各試驗內從前往後處理，後一視窗覆蓋重疊處；最後不足一窗的尾段沿用最後一個視窗預測。不把這個離線回填評估當成即時辨識表現。
 - `WindowConfusionMatrix(:,:,fold,model)`、`SampleConfusionMatrix(:,:,fold,model)`：每輪 9×9 矩陣；行是真實、列是預測，順序 `class_order=0:8`。
 - `WindowOverallConfusionMatrix(:,:,model)`、`SampleOverallConfusionMatrix(:,:,model)`：各折矩陣加總後的整體結果。
-- `window_metrics`、`sample_metrics`：scope=subject 或 overall，包含 Accuracy、macro Sensitivity、macro Precision。
-- `window_per_class`、`sample_per_class`：每個活動的 Sensitivity／Precision。分母為 0 時保留 NaN，macro 平均忽略 NaN。
+- `window_metrics`、`sample_metrics`：scope=subject 或 overall，包含 Accuracy、macro Sensitivity／Recall、macro Precision、macro F1。
+- `window_per_class`、`sample_per_class`：每個活動的 Sensitivity／Recall、Precision、F1。分母為 0 時保留 NaN，macro 平均忽略 NaN。
 
-Accuracy 介於 0 和 1，乘 100 即百分比。Figure 比較各模型的受試者及整體 Accuracy。這是三位受試者的初始基準，並不等於已驗證的日常抽菸辨識能力。
+Accuracy 介於 0 和 1，乘 100 即百分比。Figure 比較各模型的受試者及整體 Accuracy，並顯示混淆矩陣與各試驗 GT／Prediction 方波疊圖。這是三位受試者的初始基準，並不等於已驗證的日常抽菸辨識能力。
 
 ## 講義參考與檔案行為
 
@@ -151,3 +151,22 @@ Accuracy 介於 0 和 1，乘 100 即百分比。Figure 比較各模型的受試
 results = runtests('/Users/lin/smoking-recognition/matlab/tests');
 assertSuccess(results);
 ```
+
+## iPhone Research 訓練與比對
+
+`train_activity.m` 開頭提供 `ExportPhonePackage=false`、`ImportPhoneResult=false`、`ShowDiagnosticPlots=true`。
+手動匯出時把第一個設為 true，Run 後選擇 JSON 儲存位置，再以 AirDrop／檔案 App 送到 iPhone。
+要比較手機結果時，同次執行也開啟匯入，選擇原本的匯出位置與手機 result.json。
+`phone_comparison`、`phone_window_metrics`、`phone_sample_metrics` 留在 Workspace。
+匯入會核對資料 SHA-256、視窗與 GT、特徵、預測範圍及長度，並重新計算手機指標，不直接信任匯入的準確率。
+
+JSON version 1 包含 UTF-8 payload 及其 SHA-256；payload 為逐試驗的原始 UUID、subject／trial、10 個數值欄、WS／SP、同步警告，以及僅供比對的 MATLAB reference。
+CSV／KVA 輸入不修改。手機自行從六軸資料計算特徵、GT、各折標準化及 KNN，不能使用 reference 來訓練。
+手機以排序後 subject 進行 LOSO，與 MATLAB 相同。
+
+KNN 明確使用 3 鄰居、Euclidean、equal weights、exhaustive、IncludeTies=false、BreakTies=smallest。
+MATLAB 對最高分差不超過 1e-12 的類別視為數值平手、取最小類別，避免內部 class weights 正規化誤差改變三票平手結果。
+Swift 使用整數票數，同距離鄰居依訓練列順序選取。這是事先固定的跨平台規則，不是依測試準確率調參。
+
+開發驗證可用 `ACTIVITY_PHONE_EXPORT`／`ACTIVITY_PHONE_IMPORT` 指定路徑；平常不設定即可。
+完整手機與 scheme 操作見 [Research 訓練指南](../docs/activity-training.md)。

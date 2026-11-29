@@ -1,14 +1,14 @@
 # Actual Watch test execution
 
-No model training. Simulator/native fixtures verify software behavior only. A physical trial passes only with the prescribed continuous recording, observed activity and matching evidence.
+This runbook covers recording and transport; see [activity training](activity-training.md) for model validation. Simulator/native fixtures verify software behavior only. A physical trial passes only with the prescribed continuous recording, observed activity and matching evidence.
 
 ## Build and install
 
 Run `./tool/build_physical_research.sh` with the signing team configured in Xcode. It builds signed device artifacts with research diagnostics and 1,800-second rotation. Install the iPhone app first, wait for completion, then install its embedded Watch app; concurrent installations can conflict. Trust the development profile on each device if required.
 
 ```sh
-xcrun devicectl device install app --device PHONE_UDID tmp/physical-research/Build/Products/Release-iphoneos/Runner.app
-xcrun devicectl device install app --device WATCH_UDID tmp/physical-research/Build/Products/Release-iphoneos/Runner.app/Watch/SmokingWatch.app
+xcrun devicectl device install app --device PHONE_UDID tmp/physical-research/Build/Products/Release-research-iphoneos/Runner.app
+xcrun devicectl device install app --device WATCH_UDID tmp/physical-research/Build/Products/Release-research-iphoneos/Runner.app/Watch/SmokingWatch.app
 ```
 
 Record phone/Watch model, OS, revision, signing/build settings, dedicated test account confirmation, dominant hand/wearing wrist, starting batteries, charging state and available storage. Do not put passwords/tokens/email in the report.

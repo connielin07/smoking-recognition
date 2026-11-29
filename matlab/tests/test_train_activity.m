@@ -101,8 +101,11 @@ verifyTrue(testCase,all(isnan(perClass.precision(perClass.activity_id==2))));
 for m=1:3
     C=windowAll(:,:,m);
     verifyEqual(testCase,metrics.accuracy(9+m),sum(diag(C))/sum(C,'all'));
+    expectedF1=2*diag(C)./(sum(C,2)+sum(C,1)');
+    verifyEqual(testCase,metrics.macro_f1(9+m),mean(expectedF1,'omitnan'));
+    verifyEqual(testCase,metrics.macro_recall(9+m),metrics.macro_sensitivity(9+m));
 end
-verifyEqual(testCase,numel(findall(groot,'Type','figure')),1);
+verifyEqual(testCase,numel(findall(groot,'Type','figure')),9);
 end
 
 function testSkippedInputsAndReproducibleRerun(testCase)
@@ -120,5 +123,42 @@ verifyFalse(testCase,evalin('base','exist(''prediction_subject01_trial03'',''var
 first=evalin('base','window_predictions');
 evalin('base',sprintf('run(''%s'');',script));
 verifyEqual(testCase,evalin('base','window_predictions'),first);
-verifyEqual(testCase,numel(findall(groot,'Type','figure')),1);
+verifyEqual(testCase,numel(findall(groot,'Type','figure')),9);
+end
+
+function testPhoneExportAndImport(testCase)
+root=testCase.TestData.root;
+export_path=fullfile(root,'phone.json'); result_path=fullfile(root,'result.json');
+previous_export=getenv('ACTIVITY_PHONE_EXPORT'); previous_import=getenv('ACTIVITY_PHONE_IMPORT');
+cleanup=onCleanup(@()restoreEnvironment(previous_export,previous_import)); %#ok<NASGU>
+setenv('ACTIVITY_PHONE_EXPORT',export_path); setenv('ACTIVITY_PHONE_IMPORT','');
+script=fullfile(root,'train_activity.m');
+evalin('base',sprintf('run(''%s'');',script));
+envelope=jsondecode(fileread(export_path)); payload=jsondecode(envelope.payload);
+verifyEqual(testCase,payload.version,1);
+verifyEqual(testCase,strlength(string(envelope.sha256)),64);
+verifyEqual(testCase,numel(payload.trials),6);
+verifyEqual(testCase,payload.trials(1).rows,testCase.TestData.inputs.subject01_trial01{:,2:11});
+FT=evalin('base','FT_GT'); index=evalin('base','window_index');
+verifyEqual(testCase,payload.reference.features,FT(:,1:36),'AbsTol',1e-10);
+windows=repmat(struct('subject',0,'trial_index',0,'start_row',0,'end_row',0,'gt',0,'features',[]),height(index),1);
+for i=1:height(index)
+    windows(i)=struct('subject',index.subject(i),'trial_index',index.trial_index(i), ...
+        'start_row',index.start_row(i),'end_row',index.end_row(i),'gt',FT(i,37),'features',FT(i,1:36));
+end
+window_cells=num2cell(windows);
+window_cells{end}=orderfields(window_cells{end},flipud(fieldnames(window_cells{end})));
+phone=struct('version',1,'dataset_id',envelope.sha256,'predictions',payload.reference.predictions, ...
+    'sample_predictions',payload.reference.sample_predictions,'windows',{window_cells});
+fid=fopen(result_path,'w'); fprintf(fid,'%s',jsonencode(phone)); fclose(fid);
+setenv('ACTIVITY_PHONE_IMPORT',result_path);
+evalin('base',sprintf('run(''%s'');',script));
+comparison=evalin('base','phone_comparison');
+verifyTrue(testCase,all(comparison.parity_passed));
+verifyEqual(testCase,comparison.window_difference,zeros(4,1));
+verifyEqual(testCase,comparison.sample_difference,zeros(4,1));
+end
+
+function restoreEnvironment(export_value,import_value)
+setenv('ACTIVITY_PHONE_EXPORT',export_value);setenv('ACTIVITY_PHONE_IMPORT',import_value);
 end

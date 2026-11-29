@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'research_screens.dart';
+import 'activity_training.dart';
 import 'user_account.dart';
 import 'watch_motion.dart';
 
@@ -454,6 +455,16 @@ class _UserShellState extends State<UserShell> {
                     },
               child: const Text('重試待上傳資料'),
             ),
+            if (const bool.fromEnvironment('RESEARCH_DIAGNOSTICS'))
+              ListTile(
+                leading: const Icon(Icons.model_training),
+                title: const Text('Research 模型訓練'),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const ActivityTrainingPage(),
+                  ),
+                ),
+              ),
             if (user?['role'] == 'admin')
               ResearchCard(
                 child: Column(

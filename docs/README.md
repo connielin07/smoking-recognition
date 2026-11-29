@@ -23,3 +23,5 @@ These documents retain their original dates, results and limitations. They are e
 - [October 17 50 Hz long-trial comparison](watch-50hz-long-comparison-20261017.md).
 
 Raw data, traces, device backups and generated plots remain local and ignored by Git. Links into `research-output/` require those preserved local files. Build artifacts under `build/`, `.dart_tool/`, `tmp/physical-research/` and `tmp/research-validation/` are disposable and must be regenerated before following installation commands.
+
+- [Research schemes and on-device activity training](activity-training.md): import, LOSO validation, model persistence and MATLAB comparison.

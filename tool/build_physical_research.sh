@@ -9,10 +9,9 @@ if [ "$research_chunk_seconds" = 3600 ] && [ "${RESEARCH_30_MIN_PASSED:-}" != ye
 fi
 research_revision=$(git rev-parse --short HEAD)
 if [ -n "$(git status --porcelain)" ]; then research_revision="$research_revision-dirty"; fi
-flutter build ios --release --config-only --dart-define=RESEARCH_DIAGNOSTICS=true
-xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release \
+flutter build ios --release --config-only --flavor research
+xcodebuild -workspace ios/Runner.xcworkspace -scheme research -configuration Release-research \
     -destination 'generic/platform=iOS' -derivedDataPath tmp/physical-research \
-    -allowProvisioningUpdates 'SWIFT_ACTIVE_COMPILATION_CONDITIONS=RESEARCH_DIAGNOSTICS' \
-    WATCH_CAPTURE_INFO_PLIST=WatchApp/ResearchInfo.plist WATCH_CAPTURE_ENTITLEMENTS=WatchApp/Research.entitlements \
+    -allowProvisioningUpdates \
     "RESEARCH_REVISION=$research_revision" "RESEARCH_CHUNK_SECONDS=$research_chunk_seconds" build
-printf '%s\n' 'Signed device bundle: tmp/physical-research/Build/Products/Release-iphoneos/Runner.app'
+printf '%s\n' 'Signed device bundle: tmp/physical-research/Build/Products/Release-research-iphoneos/Runner.app'

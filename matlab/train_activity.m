@@ -1,13 +1,20 @@
 %% 1. 先 Run label_activity_data.m，再 Run 本檔（參考第 9 章與 PAMAP2.m）
 % 不使用 clear，因為 subjectXX_trialYY 是 labeling 留在 Workspace 的輸入。
-% 不寫出任何結果檔案。所有模型只用訓練受試者的資料建立。
+% 預設不寫檔；手機資料交換須手動開啟。驗證模型只用訓練受試者建立。
 clc;
 close all;
 % 只清除上次訓練產物，保留 subjectXX_trialYY 與 labeling 摘要。
 clear FT_GT_subject* prediction_subject* models WindowConfusionMatrix SampleConfusionMatrix ...
     WindowOverallConfusionMatrix SampleOverallConfusionMatrix window_metrics sample_metrics ...
-    window_per_class sample_per_class window_predictions sample_predictions training_class_counts;
+    window_per_class sample_per_class window_predictions sample_predictions training_class_counts ...
+    phone_result phone_comparison phone_window_metrics phone_sample_metrics dataset_id;
 
+% 預設不寫檔；手動匯出／匯入時改為 true。環境變數供實機驗證使用。
+ExportPhonePackage = false;
+ImportPhoneResult = false;
+ShowDiagnosticPlots = true;
+phone_export_path = string(getenv('ACTIVITY_PHONE_EXPORT'));
+phone_import_path = string(getenv('ACTIVITY_PHONE_IMPORT'));
 WS = 100;                         % 每個視窗 100 筆，60 Hz 約 1.67 秒
 SP = 50;                          % 每次移動 50 筆，50% 重疊
 class_order = 0:8;
@@ -133,12 +140,21 @@ for fold=1:length(subject_ids)
     end
     % Standardize=true 只利用這一折的訓練資料，不使用測試受試者。
     models{fold,1}=fitcknn(FT_GT_train(:,1:36),FT_GT_train(:,37), ...
-        'NumNeighbors',3,'Standardize',true);
+        'NumNeighbors',3,'Standardize',true,'Distance','euclidean', ...
+        'DistanceWeight','equal','NSMethod','exhaustive','IncludeTies',false,'BreakTies','smallest');
     models{fold,2}=fitctree(FT_GT_train(:,1:36),FT_GT_train(:,37));
     models{fold,3}=fitcnb(FT_GT_train(:,1:36),FT_GT_train(:,37));
 
     for m=1:3
-        predicted=predict(models{fold,m},FT_GT_test(:,1:36));
+        if m==1
+            % 三票平手時，忽略 class weights 正規化造成的浮點誤差。
+            [~,scores]=predict(models{fold,m},FT_GT_test(:,1:36));
+            tied=scores>=max(scores,[],2)-1e-12;
+            [~,first]=max(tied,[],2);
+            predicted=models{fold,m}.ClassNames(first);
+        else
+            predicted=predict(models{fold,m},FT_GT_test(:,1:36));
+        end
         window_predictions.(model_names(m))(test)=predicted;
         C=confusionmat(FT_GT_test(:,37),predicted,'Order',class_order);
         WindowConfusionMatrix(:,:,fold,m)=C;
@@ -205,12 +221,148 @@ plot(reshape(sample_metrics.accuracy,3,[])','-o'); grid on; ylim([0 1]);
 xticks(1:length(labels)); xticklabels(labels); ylabel('Accuracy');
 title('Offline sample evaluation'); legend(model_names,'Location','best');
 disp(window_metrics); disp(sample_metrics);
+%% 8. GT／Prediction 方波與混淆矩陣，只顯示 Figure
+if ShowDiagnosticPlots
+    for i=1:length(trial_names)
+        if isempty(sample_predictions{i}), continue; end
+        data=sample_predictions{i};
+        figure('Name',char("GT / Prediction "+trial_names(i)),'NumberTitle','off');
+        for m=1:3
+            subplot(3,1,m);
+            seconds=data.timestamp_unix_s-data.timestamp_unix_s(1);
+            stairs(seconds,data.activity_id,'k'); hold on;
+            stairs(seconds,data.(model_names(m))); grid on; ylim([-.5 8.5]); yticks(0:8);
+            title(model_names(m)); xlabel('Seconds'); ylabel('Activity ID'); legend('GT','Prediction');
+        end
+    end
+    for kind=1:2
+        figure('Name',char("Confusion "+string(kind)),'NumberTitle','off');
+        for m=1:3
+            subplot(1,3,m);
+            if kind==1, C=WindowOverallConfusionMatrix(:,:,m); else, C=SampleOverallConfusionMatrix(:,:,m); end
+            imagesc(0:8,0:8,C); axis square; colorbar; xticks(0:8); yticks(0:8);
+            xlabel('Prediction'); ylabel('GT'); title(model_names(m));
+        end
+    end
+end
+
+%% 9. 可選：匯出給 iPhone。資料與 GT 供手機獨立計算，reference 只供比對
+if ExportPhonePackage || strlength(phone_export_path)>0
+    if strlength(phone_export_path)==0
+        [file,folder]=uiputfile('*.json','匯出手機訓練資料','activity_training.json');
+        if ~isequal(file,0), phone_export_path=string(fullfile(folder,file)); end
+    end
+    if strlength(phone_export_path)>0
+        phone_trials={}; phone_sample_reference={};
+        for i=1:length(trial_names)
+            if isempty(sample_predictions{i}), continue; end
+            data=trial_data{i};
+            numbers=regexp(trial_names(i),'^subject(\d+)_trial(\d+)$','tokens','once');
+            item=struct('subject',str2double(numbers{1}),'trial',str2double(numbers{2}), ...
+                'session_id',char(data.session_id(1)),'rows',data{:,2:11});
+            phone_trials{end+1}=item; %#ok<SAGROW>
+            phone_sample_reference{end+1}=sample_predictions{i}.KNN'; %#ok<SAGROW>
+        end
+        messages="";
+        if exist('sync_summary','var'), messages=sync_summary.message; end
+        reference=struct('features',FT_GT(:,1:36),'predictions',window_predictions.KNN', ...
+            'sample_predictions',{phone_sample_reference});
+        payload=jsonencode(struct('version',1,'ws',WS,'sp',SP,'trials',{phone_trials}, ...
+            'reference',reference,'warnings',{cellstr(messages)}));
+        bytes=unicode2native(payload,'UTF-8');
+        % 使用 macOS shasum，避免依賴 MATLAB Java runtime。
+        payload_file=string(tempname);
+        fid=fopen(payload_file,'wb'); fwrite(fid,bytes,'uint8'); fclose(fid);
+        cleanup=onCleanup(@()delete(payload_file));
+        [code,hash_text]=system(sprintf('/usr/bin/shasum -a 256 "%s"',payload_file));
+        if code~=0, error('activity:Hash','SHA-256 計算失敗。'); end
+        dataset_id=extractBefore(string(strtrim(hash_text)),65);
+        clear cleanup;
+        envelope=jsonencode(struct('payload',payload,'sha256',dataset_id));
+        fid=fopen(phone_export_path,'w','n','UTF-8');
+        if fid<0, error('activity:Export','無法寫入手機資料。'); end
+        cleanup=onCleanup(@()fclose(fid)); fprintf(fid,'%s',envelope); clear cleanup;
+        fprintf('手機資料已匯出：%s\n',phone_export_path);
+    end
+end
+
+%% 10. 可選：匯入手機結果到 Workspace，核對每個視窗與逐樣本預測
+if ImportPhoneResult || strlength(phone_import_path)>0
+    if strlength(phone_import_path)==0
+        [file,folder]=uigetfile('*.json','選擇手機評估結果');
+        if ~isequal(file,0), phone_import_path=string(fullfile(folder,file)); end
+    end
+    if strlength(phone_import_path)>0
+        phone_result=jsondecode(fileread(phone_import_path));
+        expected=window_predictions.KNN;
+        assert(phone_result.version==1 && numel(phone_result.predictions)==numel(expected), ...
+            '手機結果版本或視窗數不符。');
+        if ~exist('dataset_id','var'), error('activity:Identity','請同次執行匯出資料以核對 dataset_id。'); end
+        assert(strcmp(phone_result.dataset_id,dataset_id),'手機結果不是目前這批資料。');
+        % Swift JSONEncoder 的物件欄位順序可不同，MATLAB 可能解成 cell。
+        if iscell(phone_result.windows)
+            ordered=cellfun(@orderfields,phone_result.windows,'UniformOutput',false);
+            phone_result.windows=vertcat(ordered{:});
+        end
+        assert(numel(phone_result.windows)==height(window_index),'手機視窗索引數量不符。');
+        valid_trials=find(~cellfun(@isempty,sample_predictions));
+        [~,compact_trial]=ismember(window_index.trial_index,valid_trials);
+        assert(isequal([phone_result.windows.subject]',window_index.subject) && ...
+            isequal([phone_result.windows.trial_index]',compact_trial) && ...
+            isequal([phone_result.windows.start_row]',window_index.start_row) && ...
+            isequal([phone_result.windows.end_row]',window_index.end_row) && ...
+            isequal([phone_result.windows.gt]',FT_GT(:,37)), '手機視窗或 GT 不符。');
+        phone_features=reshape([phone_result.windows.features],36,[])';
+        assert(all(abs(phone_features-FT_GT(:,1:36))<=1e-10+1e-8*abs(FT_GT(:,1:36)),'all'), ...
+            '手機特徵超出容許差異。');
+        phone_window_metrics=emptyMetrics(); phone_sample_metrics=emptyMetrics();
+        phone_samples=phone_result.sample_predictions;
+        if ~iscell(phone_samples)
+            phone_samples=mat2cell(phone_samples,ones(size(phone_samples,1),1),size(phone_samples,2));
+        end
+        assert(numel(phone_samples)==numel(valid_trials),'手機逐樣本試驗數不符。');
+        phoneC=zeros(9); sampleC=zeros(9);
+        for fold=1:length(subject_ids)
+            test=window_index.subject==subject_ids(fold);
+            predicted=phone_result.predictions(test);
+            assert(all(ismember(predicted,0:8)),'手機預測 ID 超出範圍。');
+            C=confusionmat(FT_GT(test,37),predicted,'Order',class_order);
+            [metric,~]=scoreMatrix(C,"subject",subject_ids(fold),"KNN",class_order);
+            phone_window_metrics=[phone_window_metrics;metric]; %#ok<SAGROW>
+            phoneC=phoneC+C; foldC=zeros(9);
+            for j=1:length(valid_trials)
+                i=valid_trials(j);
+                if ~any(window_index.trial_index(test)==i), continue; end
+                predicted=phone_samples{j}(:);
+                assert(length(predicted)==height(trial_data{i}) && all(ismember(predicted,0:8)), ...
+                    '手機逐樣本長度或標籤不符。');
+                foldC=foldC+confusionmat(trial_data{i}.activity_id,predicted,'Order',class_order);
+            end
+            [metric,~]=scoreMatrix(foldC,"subject",subject_ids(fold),"KNN",class_order);
+            phone_sample_metrics=[phone_sample_metrics;metric]; %#ok<SAGROW>
+            sampleC=sampleC+foldC;
+        end
+        [metric,~]=scoreMatrix(phoneC,"overall",NaN,"KNN",class_order);
+        phone_window_metrics=[phone_window_metrics;metric];
+        [metric,~]=scoreMatrix(sampleC,"overall",NaN,"KNN",class_order);
+        phone_sample_metrics=[phone_sample_metrics;metric];
+        window_difference=abs(phone_window_metrics.accuracy-window_metrics.accuracy(window_metrics.model=="KNN"));
+        sample_difference=abs(phone_sample_metrics.accuracy-sample_metrics.accuracy(sample_metrics.model=="KNN"));
+        phone_comparison=table(phone_window_metrics.scope,phone_window_metrics.subject, ...
+            phone_window_metrics.accuracy,phone_sample_metrics.accuracy,window_difference,sample_difference, ...
+            window_difference<=.01 & sample_difference<=.01, ...
+            'VariableNames',{'scope','subject','phone_window_accuracy','phone_sample_accuracy', ...
+            'window_difference','sample_difference','parity_passed'});
+        disp(phone_comparison);
+    end
+end
+
 % 輸入 table 不變；清除暫存變數，留下結果與設定供查看。
 clearvars -except subject*_trial* keyframe_times sync_summary WS SP class_order model_names ...
     FT_GT FT_GT_subject* feature_names window_index training_summary data_traintest_matrix ...
     window_predictions sample_predictions prediction_subject* subject_ids models training_class_counts ...
     WindowConfusionMatrix SampleConfusionMatrix WindowOverallConfusionMatrix SampleOverallConfusionMatrix ...
-    window_metrics sample_metrics window_per_class sample_per_class;
+    window_metrics sample_metrics window_per_class sample_per_class phone_result phone_comparison phone_window_metrics phone_sample_metrics dataset_id;
 
 %% 小函式：輸入驗證與混淆矩陣計算；訓練主流程都在上面
 function validateTrial(data,axes)
@@ -230,13 +382,13 @@ end
 end
 
 function metrics=emptyMetrics()
-metrics=table('Size',[0 6],'VariableTypes',{'string','double','string','double','double','double'}, ...
-    'VariableNames',{'scope','subject','model','accuracy','macro_sensitivity','macro_precision'});
+metrics=table('Size',[0 8],'VariableTypes',{'string','double','string','double','double','double','double','double'}, ...
+    'VariableNames',{'scope','subject','model','accuracy','macro_sensitivity','macro_precision','macro_recall','macro_f1'});
 end
 
 function metrics=emptyClassMetrics()
-metrics=table('Size',[0 6],'VariableTypes',{'string','double','string','double','double','double'}, ...
-    'VariableNames',{'scope','subject','model','activity_id','sensitivity','precision'});
+metrics=table('Size',[0 8],'VariableTypes',{'string','double','string','double','double','double','double','double'}, ...
+    'VariableNames',{'scope','subject','model','activity_id','sensitivity','precision','recall','f1'});
 end
 
 function [metrics,per_class]=scoreMatrix(C,scope,subject,model,order)
@@ -244,9 +396,10 @@ function [metrics,per_class]=scoreMatrix(C,scope,subject,model,order)
 sensitivity=diag(C)./sum(C,2);
 precision=diag(C)./sum(C,1)';
 accuracy=sum(diag(C))/sum(C,'all');
+f1=2*diag(C)./(sum(C,2)+sum(C,1)');
 schema=emptyMetrics(); class_schema=emptyClassMetrics();
-metrics=table(scope,subject,model,accuracy,mean(sensitivity,'omitnan'),mean(precision,'omitnan'), ...
+metrics=table(scope,subject,model,accuracy,mean(sensitivity,'omitnan'),mean(precision,'omitnan'),mean(sensitivity,'omitnan'),mean(f1,'omitnan'), ...
     'VariableNames',schema.Properties.VariableNames);
 per_class=table(repmat(scope,9,1),repmat(subject,9,1),repmat(model,9,1), ...
-    order(:),sensitivity,precision,'VariableNames',class_schema.Properties.VariableNames);
+    order(:),sensitivity,precision,sensitivity,f1,'VariableNames',class_schema.Properties.VariableNames);
 end
