@@ -5,7 +5,9 @@
 1. **`label_activity_data.m`**：三人 KVA 平均、同步、裁切與活動標籤。
 2. **`train_activity.m`**：利用 Workspace 的標籤 table 切窗、擷取特徵、訓練與評估。
 
-兩支都是 script。不需要 `addpath`、函式參數或載入中間檔案；預設不寫出 CSV、MAT、PNG、模型或報告檔案。結果留在 Workspace，圖形開在 Figure；手機資料交換需手動啟用。
+另外提供 `train_activity_holdout.m`，用於 15 次試驗隨機抽 1 次測試的單次流程檢查（見下方說明）。
+
+原本兩支都是 script。不需要 `addpath`、函式參數或載入中間檔案；預設不寫出 CSV、MAT、PNG、模型或報告檔案。結果留在 Workspace，圖形開在 Figure；手機資料交換需手動啟用。
 
 主要對照 `/Users/lin/Documents/MATLAB/PAMAP2.m` 與第 9 份講義，採 `%%` 分段、`for` 迴圈、基本索引及中文註解。原始 PAMAP2.m 不修改。少量小函式只處理 XML、資料驗證、找峰及指標，主流程直接寫在 script。
 
@@ -170,3 +172,45 @@ Swift 使用整數票數，同距離鄰居依訓練列順序選取。這是事�
 
 開發驗證可用 `ACTIVITY_PHONE_EXPORT`／`ACTIVITY_PHONE_IMPORT` 指定路徑；平常不設定即可。
 完整手機與 scheme 操作見 [Research 訓練指南](../docs/activity-training.md)。
+
+## 可選：14 次試驗訓練、1 次試驗測試
+
+依序按 Run：`label_activity_data.m` → `train_activity_holdout.m`。
+原本 `train_activity.m` 不修改，也不必先執行。這份程式只在 MATLAB 執行，不提供手機交換格式。
+
+目前資料是三位受試者各五次試驗，共 15 次試驗，**不是 15 位受試者**。
+新程式先檢查所有 `subjectXX_trialYY` table，須恰好 15 份，每份皆有正確 11 欄、有效標籤／數值、遞增的 sequence 與時間，且至少 100 筆。
+缺失、空資料、短試驗、重複 subject/trial 或無效資料會停止並指出原因，不默默跳過而改變 14／1 分組。
+
+```matlab
+holdout_RandomSeed = 0;
+holdout_WS = 100;
+holdout_SP = 50;
+```
+
+對排序後的 15 份 table 使用固定種子抽一份完整試驗測試，其餘 14 份訓練，只跑一輪。
+同種子可重現相同分組；修改種子可換一次抽樣，但不應反覆挑選最好看的結果當作正式成效。
+每次試驗獨立切窗，六軸各計算 mean、std、max、min、range、var；第 37 欄為 mode GT。
+使用與原程式相同設定的 KNN、DT、NB。KNN 標準化只用 14 份訓練資料，數值平手取最小類別。
+
+| Workspace 變數 | 內容 |
+| --- | --- |
+| `holdout_split` | 15 份試驗的 subject、trial、名稱、樣本數、實際 Hz、視窗數與 is_test |
+| `holdout_test_name`、`holdout_test_index` | 抽中的測試試驗及排序後編號 |
+| `holdout_FT_GT`、`holdout_feature_names` | 全部視窗的 36 特徵＋GT，以及特徵名稱 |
+| `holdout_window_index` | 每個視窗的來源試驗與起訖列號 |
+| `holdout_train_mask`、`holdout_test_mask` | 訓練／測試視窗分組 |
+| `holdout_models` | KNN、DT、NB，順序依 holdout_model_names |
+| `holdout_window_predictions` | 只含測試視窗的 GT 與三種模型預測 |
+| `holdout_prediction` | 測試試驗每筆原始 sequence、Unix 時間、GT 與三種模型預測 |
+| `holdout_window_metrics`、`holdout_sample_metrics` | Accuracy、macro Precision／Recall／F1 |
+| `holdout_window_per_class`、`holdout_sample_per_class` | 各類別 Precision／Recall／F1，零分母為 NaN |
+| `holdout_window_confusion`、`holdout_sample_confusion` | 9×9×3，類別 0–8，行為 GT、欄為預測 |
+
+逐樣本回填在測試試驗內依時間順序進行，後窗覆蓋重疊處，尾段沿用最後預測，屬離線評估。
+三個 Figure 顯示 GT／Prediction 方波、兩種混淆矩陣，以及三個模型的 Accuracy 比較。不自動寫檔。
+重跑只清除舊 `holdout_*` 結果，已標註輸入與原本 LOSO 的 `FT_GT`、`models`、評估結果保持不變。
+
+**與 LOSO 的差別**：這裡允許同一人的其他試驗參與訓練，衡量的是保留試驗的表現；
+原程式按受試者分組，衡量未參與訓練者的表現。兩者難度不同，不能用準確率差異證明哪份程式正確。
+新增測試會檢查分組、特徵、標準化、混淆矩陣與逐樣本回填，作為流程正確性的依據。
