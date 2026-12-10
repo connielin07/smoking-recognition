@@ -2,6 +2,9 @@
 % 先 Run 本檔，再 Run train_activity.m。結果只留在 Workspace，不寫檔。
 % 第 9 章：逐樣本標籤與受試者分組；第 8 章：三軸合成加速度。
 % 第 7 章：前處理與 Ground Truth 分工、figure/plot。
+% 三支程式分工：本檔只產生 11 欄原始 table、keyframe_times、sync_summary；
+% train_activity.m / train_activity_holdout.m 再參考 FallAllD.m 的八統計、
+% humanActivityRecognitionUsingSmartphones.m 的模型比較；不在本檔加入特徵。
 clc;
 clear;
 close all;

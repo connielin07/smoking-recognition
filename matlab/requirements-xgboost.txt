@@ -1,0 +1,5 @@
+# MATLAB R2026b / Python 3.12：與 XGBoost 3.1 importer 核對的版本。
+xgboost==3.1.0
+numpy==2.2.6
+scikit-learn==1.7.2
+scipy==1.16.3
