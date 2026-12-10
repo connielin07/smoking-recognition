@@ -2,9 +2,9 @@
 <KinoveaVideoAnalysis>
   <FormatVersion>2.1</FormatVersion>
   <Producer>Kinovea.2025.2</Producer>
-  <OriginalFilename>video_47_3</OriginalFilename>
-  <FullPath>C:\Users\aa090\Downloads\Kinovea_Test\47\video_47_3.mp4</FullPath>
-  <ByteLength>70348072</ByteLength>
+  <OriginalFilename>video_47_2</OriginalFilename>
+  <FullPath>C:\Users\aa090\Downloads\Kinovea_Test\47\video_47_2.mp4</FullPath>
+  <ByteLength>67915710</ByteLength>
   <ImageSize>720;1280</ImageSize>
   <Aspect>Auto</Aspect>
   <Rotation>Rotate0</Rotation>
@@ -13,12 +13,12 @@
   <Deinterlacing>false</Deinterlacing>
   <StabilizationTrack>00000000-0000-0000-0000-000000000000</StabilizationTrack>
   <BackgroundColor>0;255;255;255</BackgroundColor>
-  <AverageTimeStampsPerFrame>20.0084409136048</AverageTimeStampsPerFrame>
-  <CaptureFramerate>29.9873439710152</CaptureFramerate>
-  <VideoFramerate>29.9873439710152</VideoFramerate>
+  <AverageTimeStampsPerFrame>20.0083515353977</AverageTimeStampsPerFrame>
+  <CaptureFramerate>29.9874779258308</CaptureFramerate>
+  <VideoFramerate>29.9874779258308</VideoFramerate>
   <FirstTimeStamp>29</FirstTimeStamp>
   <SelectionStart>29</SelectionStart>
-  <SelectionEnd>161168</SelectionEnd>
+  <SelectionEnd>155705</SelectionEnd>
   <TimeOrigin>29</TimeOrigin>
   <Calibration>
     <CalibrationLine>
@@ -35,159 +35,159 @@
     <Unit Abbreviation="px">Pixels</Unit>
   </Calibration>
   <Keyframes>
-    <Keyframe id="d52eea02-0735-4ab1-a739-dfddac199c8e">
-      <Timestamp>2630</Timestamp>
-      <Name>130</Name>
+    <Keyframe id="411bc29a-f18a-4035-be44-6ab7de5037a3">
+      <Timestamp>2910</Timestamp>
+      <Name>144</Name>
       <Color>51;152;255</Color>
     </Keyframe>
-    <Keyframe id="17038931-4636-4d4d-bd64-d0c8b9eeb050">
+    <Keyframe id="b9046cad-27bd-4c1f-9970-b99c6f734ba8">
       <Timestamp>3210</Timestamp>
-      <Name>29</Name>
+      <Name>15</Name>
       <Color>51;152;255</Color>
     </Keyframe>
-    <Keyframe id="610be0de-bd7b-4d18-8037-e2affb2b0d24">
-      <Timestamp>7772</Timestamp>
-      <Name>387</Name>
+    <Keyframe id="c9f61e1b-f735-46b8-8c32-fe671085643f">
+      <Timestamp>8072</Timestamp>
+      <Name>258</Name>
       <Color>51;152;255</Color>
     </Keyframe>
-    <Keyframe id="2ae51fe8-c778-4897-92f9-eb728e26aae2">
-      <Timestamp>8873</Timestamp>
-      <Name>442</Name>
+    <Keyframe id="d66b428a-2b9e-4487-9e30-60f426db5c6e">
+      <Timestamp>8593</Timestamp>
+      <Name>284</Name>
       <Color>51;152;255</Color>
     </Keyframe>
-    <Keyframe id="b6877859-e968-4a80-9aed-eeeea1c81567">
-      <Timestamp>23279</Timestamp>
-      <Name>1162</Name>
+    <Keyframe id="6996e923-1c49-4c01-aad0-19318667de61">
+      <Timestamp>20758</Timestamp>
+      <Name>892</Name>
       <Color>51;152;255</Color>
     </Keyframe>
-    <Keyframe id="0b480c9c-3bcb-4d72-b69a-ec9459cacae3">
-      <Timestamp>24139</Timestamp>
-      <Name>1205</Name>
+    <Keyframe id="ac1b6416-af0c-4463-af61-a30e517169ec">
+      <Timestamp>21418</Timestamp>
+      <Name>925</Name>
       <Color>51;152;255</Color>
     </Keyframe>
-    <Keyframe id="896642e3-7a14-4d8a-b55d-9c7710edfda2">
-      <Timestamp>26560</Timestamp>
-      <Name>1326</Name>
+    <Keyframe id="dbaced3c-b000-4533-a968-44971227ec92">
+      <Timestamp>24419</Timestamp>
+      <Name>1075</Name>
       <Color>51;152;255</Color>
     </Keyframe>
-    <Keyframe id="8220fd49-0cd5-4491-a62a-28bae7240f19">
-      <Timestamp>29761</Timestamp>
-      <Name>1486</Name>
+    <Keyframe id="d499f4ae-e695-4426-b7f2-eda2cdccaa2f">
+      <Timestamp>26480</Timestamp>
+      <Name>1178</Name>
       <Color>51;152;255</Color>
     </Keyframe>
-    <Keyframe id="3f5d1c10-8ecd-4282-86bc-fdcee52b259f">
-      <Timestamp>44168</Timestamp>
-      <Name>2206</Name>
+    <Keyframe id="8667ac3b-834f-445d-b238-6321a2c20347">
+      <Timestamp>41366</Timestamp>
+      <Name>1922</Name>
       <Color>51;152;255</Color>
     </Keyframe>
-    <Keyframe id="799d48be-5589-4a57-9023-9d4c40b8c0c2">
-      <Timestamp>45088</Timestamp>
-      <Name>2252</Name>
+    <Keyframe id="10d1b286-9468-40be-9af8-53200119ed5b">
+      <Timestamp>42287</Timestamp>
+      <Name>1968</Name>
       <Color>51;152;255</Color>
     </Keyframe>
-    <Keyframe id="f8747e7c-5e6b-44c2-a4c9-06850fb9a7fd">
-      <Timestamp>48930</Timestamp>
-      <Name>2444</Name>
+    <Keyframe id="a47d83b1-b48f-4f54-81e1-217744ac445b">
+      <Timestamp>46328</Timestamp>
+      <Name>2170</Name>
       <Color>51;152;255</Color>
     </Keyframe>
-    <Keyframe id="a098a686-7149-491f-8213-634c9d7b1954">
-      <Timestamp>49870</Timestamp>
-      <Name>2491</Name>
+    <Keyframe id="88d89e45-9cc6-47e7-8592-6db2c3257f79">
+      <Timestamp>46949</Timestamp>
+      <Name>2201</Name>
       <Color>51;152;255</Color>
     </Keyframe>
-    <Keyframe id="ab2888dc-7ecf-41fb-9d71-95e4f931a8ca">
-      <Timestamp>63416</Timestamp>
-      <Name>3168</Name>
+    <Keyframe id="3121e6d0-01ec-44b7-8904-461434c90d8a">
+      <Timestamp>59734</Timestamp>
+      <Name>2840</Name>
       <Color>51;152;255</Color>
     </Keyframe>
-    <Keyframe id="4fe095d0-95d0-49b9-9365-fb2313fe3a30">
-      <Timestamp>64356</Timestamp>
-      <Name>3215</Name>
+    <Keyframe id="2a896cdd-abf3-4ea0-b624-e5c2fbacf081">
+      <Timestamp>60574</Timestamp>
+      <Name>2882</Name>
       <Color>51;152;255</Color>
     </Keyframe>
-    <Keyframe id="c77427a7-ff43-49fe-b1f0-1d2edff1d012">
-      <Timestamp>69178</Timestamp>
-      <Name>3456</Name>
+    <Keyframe id="05ae9a98-cc8d-445d-82ad-3916e3c8d1db">
+      <Timestamp>65356</Timestamp>
+      <Name>3121</Name>
       <Color>51;152;255</Color>
     </Keyframe>
-    <Keyframe id="017ab8d6-9720-452e-9bc3-d5788fc52bc7">
-      <Timestamp>72259</Timestamp>
-      <Name>3610</Name>
+    <Keyframe id="7ccc4f41-985a-4069-aa2c-0ccc514887ab">
+      <Timestamp>67717</Timestamp>
+      <Name>3239</Name>
       <Color>51;152;255</Color>
     </Keyframe>
-    <Keyframe id="67ce6df0-ac13-4d80-b90f-6ca68090937e">
-      <Timestamp>86245</Timestamp>
-      <Name>4309</Name>
+    <Keyframe id="e55d847a-8599-4306-a54b-5c7ad1ecaa5e">
+      <Timestamp>83564</Timestamp>
+      <Name>4031</Name>
       <Color>51;152;255</Color>
     </Keyframe>
-    <Keyframe id="c322cfb3-36a3-4dc4-8b2e-d271390117a4">
-      <Timestamp>87186</Timestamp>
-      <Name>4356</Name>
+    <Keyframe id="b2d807c9-eb6f-4939-8692-5f0d6be2ccf6">
+      <Timestamp>83804</Timestamp>
+      <Name>4043</Name>
       <Color>51;152;255</Color>
     </Keyframe>
-    <Keyframe id="5e17d9aa-4887-407b-8827-8c4457213b56">
-      <Timestamp>95929</Timestamp>
-      <Name>4793</Name>
+    <Keyframe id="ebb14b5c-99de-4b88-a15e-4c8286d9b666">
+      <Timestamp>92748</Timestamp>
+      <Name>4490</Name>
       <Color>51;152;255</Color>
     </Keyframe>
-    <Keyframe id="08b9fce5-b9b3-437b-b1b3-e66a41a9e5f7">
-      <Timestamp>96970</Timestamp>
-      <Name>4845</Name>
+    <Keyframe id="63f6b5db-8d2d-4d15-aa8a-49b46b7f7ad5">
+      <Timestamp>93708</Timestamp>
+      <Name>4538</Name>
       <Color>51;152;255</Color>
     </Keyframe>
-    <Keyframe id="c5e9dbce-d12e-4310-af55-1a848865f418">
-      <Timestamp>112456</Timestamp>
-      <Name>5619</Name>
+    <Keyframe id="b1e60110-03cc-4e45-93fd-f484f219d329">
+      <Timestamp>107994</Timestamp>
+      <Name>5252</Name>
       <Color>51;152;255</Color>
     </Keyframe>
-    <Keyframe id="fc30ffeb-a5fc-4d9a-91d0-1a2fd6c07076">
-      <Timestamp>113177</Timestamp>
-      <Name>5655</Name>
+    <Keyframe id="b36c194d-1375-4406-9e29-9c930e0cc59d">
+      <Timestamp>108475</Timestamp>
+      <Name>5276</Name>
       <Color>51;152;255</Color>
     </Keyframe>
-    <Keyframe id="e01d9605-48ae-4110-9ccd-1750ef509ce0">
-      <Timestamp>117859</Timestamp>
-      <Name>5889</Name>
+    <Keyframe id="46258b2a-d419-4a55-b515-92fd97110f44">
+      <Timestamp>113217</Timestamp>
+      <Name>5513</Name>
       <Color>51;152;255</Color>
     </Keyframe>
-    <Keyframe id="5ea50c62-c033-4e19-866a-6a333278250f">
-      <Timestamp>121640</Timestamp>
-      <Name>6078</Name>
+    <Keyframe id="572cd494-0e38-4549-aae4-34f4bd6fbe53">
+      <Timestamp>116678</Timestamp>
+      <Name>5686</Name>
       <Color>51;152;255</Color>
     </Keyframe>
-    <Keyframe id="7cd498d6-7aa2-420f-a229-3cac7ba1d788">
-      <Timestamp>137287</Timestamp>
-      <Name>6860</Name>
+    <Keyframe id="cd1db94f-05d3-4fee-8a75-df0cb2e68683">
+      <Timestamp>131344</Timestamp>
+      <Name>6419</Name>
       <Color>51;152;255</Color>
     </Keyframe>
-    <Keyframe id="48b4f316-e97a-4318-8f29-a405af395c6a">
-      <Timestamp>138267</Timestamp>
-      <Name>6909</Name>
+    <Keyframe id="bf30f8b4-b880-4f51-a7af-78ad835bc909">
+      <Timestamp>132745</Timestamp>
+      <Name>6489</Name>
       <Color>51;152;255</Color>
     </Keyframe>
-    <Keyframe id="420615d3-ed5b-43a6-b936-a233b7eb6a94">
-      <Timestamp>139348</Timestamp>
-      <Name>6963</Name>
+    <Keyframe id="6b7c00b3-520a-4008-b5bf-dcb3220f2e0a">
+      <Timestamp>134005</Timestamp>
+      <Name>6552</Name>
       <Color>51;152;255</Color>
     </Keyframe>
-    <Keyframe id="7fb6eb2c-16a4-478d-b62e-11c7db48fd61">
-      <Timestamp>140108</Timestamp>
-      <Name>7001</Name>
+    <Keyframe id="24db32d2-b5c1-4da3-9103-9c2d8f7e96ae">
+      <Timestamp>134686</Timestamp>
+      <Name>6586</Name>
       <Color>51;152;255</Color>
     </Keyframe>
-    <Keyframe id="3c8dfef7-cd60-490d-b8a0-a35e9a19dbea">
-      <Timestamp>154554</Timestamp>
-      <Name>7723</Name>
+    <Keyframe id="68bcb1dc-cd38-435a-a391-e8b6b7754e71">
+      <Timestamp>148992</Timestamp>
+      <Name>7301</Name>
       <Color>51;152;255</Color>
     </Keyframe>
-    <Keyframe id="8bebdf75-9f42-4d47-adf7-29ed10933fb8">
-      <Timestamp>155094</Timestamp>
-      <Name>7750</Name>
+    <Keyframe id="b28d25e3-f3a8-437f-9ccf-4e769a6ef412">
+      <Timestamp>149572</Timestamp>
+      <Name>7330</Name>
       <Color>51;152;255</Color>
     </Keyframe>
-    <Keyframe id="ef2861e9-73ef-450f-93e3-8c560fbbd2e8">
-      <Timestamp>159436</Timestamp>
-      <Name>7967</Name>
+    <Keyframe id="2a147630-8fe1-4d5f-9752-a7bfc90fc6f6">
+      <Timestamp>153974</Timestamp>
+      <Name>7550</Name>
       <Color>51;152;255</Color>
     </Keyframe>
   </Keyframes>
